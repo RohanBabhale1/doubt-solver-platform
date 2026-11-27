@@ -1,271 +1,138 @@
 # DoubtSolve
 
-An academic Q&A website with image attachments, live replies, votes, accepted answers,
-notifications, subject filtering, search and student profiles.
+DoubtSolve is a full-stack academic question-and-answer platform where students can ask doubts, discuss solutions, vote on answers and receive real-time notifications. It brings subject-based discussions and community moderation into a single web application.
 
-- Website: https://doubt-solver-web.onrender.com
+**Live application:** https://doubt-solver-web.onrender.com/
 
-## Architecture
+## Features
 
-| Component | Technology / hosting | Purpose |
-| --- | --- | --- |
-| Frontend | React, Vite / Render static site | Website interface |
-| Backend | Express, Socket.IO / Render web service | REST API and live events |
-| Database | PostgreSQL, Prisma / Neon | Users, questions, replies, votes, notifications, unique views |
-| Redis | ioredis / Upstash | Cache, token revocation, rate limits and presence |
-| Images | Cloudinary | Persistent image and avatar uploads |
+- User registration, login and email verification during account creation.
+- Email verification link and dedicated check-email and verification screens.
+- Admin verification and protected administration dashboard for moderation.
+- Create, browse, search and filter doubts by subject.
+- Post replies, vote and mark accepted answers.
+- Image attachments and user profiles.
+- Real-time notifications and typing indicators using Socket.IO.
+- Unique doubt-view tracking.
+- Authentication rate limiting and upload handling.
+- Docker-based development and deployment configuration for Render.
 
-Replies, upvotes and accepted answers create notifications in the same PostgreSQL
-transaction as the action. After commit, Socket.IO sends notifications to authenticated
-personal rooms. Offline users retrieve saved notifications when they return. No event
-broker or additional background service is required.
+## Technology stack
 
-Views count once per signed-in user per question. A first reply also records a view if
-needed. Guests are identified per browser; signing in can count separately. Existing
-historic view totals are preserved. Demo discussions and users are clearly labeled.
+| Layer                     | Technology                                             |
+| ------------------------- | ------------------------------------------------------ |
+| Frontend                  | React, Vite, React Router, Axios, CSS                  |
+| Backend                   | Node.js, Express                                       |
+| Database                  | PostgreSQL, Prisma ORM                                 |
+| Real-time communication   | Socket.IO                                              |
+| Supporting infrastructure | Redis, Docker, Nginx                                   |
+| Testing                   | Backend automated tests, Vitest, React Testing Library |
+| Deployment                | Render                                                 |
+
+## Project structure
+
+```text
+doubt-solver-platform/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── styles/
+│   │   └── utils/
+│   ├── test/
+│   ├── .env.example
+│   └── Dockerfile
+├── backend/
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   └── schema.prisma
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── routes/
+│   │   └── services/
+│   ├── test/
+│   ├── scripts/
+│   ├── uploads/
+│   ├── server.js
+│   ├── .env.example
+│   └── Dockerfile
+├── docker-compose.yml
+├── docker-compose.dev.yml
+├── render.yaml
+├── README.md
+└── Info.md
+```
 
 ## Local development
 
-Use Node.js 22.12+ (latest Node 22 recommended) and npm.
+### Prerequisites
 
-1. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`.
-2. For local PostgreSQL and Redis, run `docker compose -f docker-compose.dev.yml up -d`.
-3. In `backend`: run `npm ci`, `npx prisma generate`, `npm run prisma:deploy`,
-   `npm run seed:subjects`, then `npm run dev`.
-4. In `frontend`: run `npm ci`, then `npm run dev`.
-5. Open http://localhost:3000. API health: http://localhost:5000/api/health.
+- Node.js (use the version specified in `.node-version`) and npm
+- PostgreSQL and Redis instances accessible to the backend
+- Email delivery credentials for account verification
+- Docker and Docker Compose (optional)
 
-Set local database/Redis URLs and `UPLOAD_PROVIDER=local` for local disk uploads.
-Alternatively, use cloud credentials and `UPLOAD_PROVIDER=cloudinary`. Running the app
-locally against cloud credentials reads and changes that cloud database.
+From the project root, create local environment files in PowerShell:
 
-For the complete local Docker stack: `docker compose up --build -d`, then
-`docker compose exec backend npm run prisma:deploy` and
-`docker compose exec backend npm run seed:subjects`. The compose credentials are local
-development defaults, not credentials for a public server.
-
-## Environment and deployment
-
-`render.yaml` defines the frontend and backend. Connect this repository as a Render
-Blueprint. Use the actual URLs assigned to your services.
-
-Backend settings:
-
-| Variable | Value |
-| --- | --- |
-| DATABASE_URL | Neon pooled PostgreSQL URL including SSL parameters |
-| DIRECT_URL | Neon direct URL for migrations; defaults to DATABASE_URL if omitted |
-| REDIS_URL | Upstash secure `rediss://` URL, not its REST URL |
-| JWT_SECRET | Long random secret; generated by the Blueprint |
-| FRONTEND_URL | Exact frontend HTTPS origin |
-| UPLOAD_PROVIDER | `cloudinary` |
-| CLOUDINARY_CLOUD_NAME | Your Cloudinary cloud name |
-| CLOUDINARY_API_KEY | Your Cloudinary API key |
-| CLOUDINARY_API_SECRET | Your Cloudinary API secret |
-| NODE_ENV | `production` |
-| NODE_VERSION | `22` |
-
-Render supplies PORT. Backend root: `backend`; build:
-`npm ci --include=dev && npx prisma generate`; start: `npm run start:deploy`.
-The start command applies migrations before starting the server. `/api/health` checks
-process liveness only, not database/Redis readiness.
-
-Frontend root: `frontend`; build: `npm ci && npm run build`; publish: `dist`.
-Set `VITE_API_URL=https://doubt-solver-api-98mm.onrender.com/api` and
-`VITE_SOCKET_URL=https://doubt-solver-api-98mm.onrender.com`. Rewrite `/*` to
-`/index.html`. Rebuild the frontend whenever these variables change.
-
-Keep secrets in ignored `.env` files locally and Render environment settings in production.
-Never put secrets in `VITE_*` variables. Existing local data/images are not automatically
-migrated to cloud services. This implementation targets one backend instance.
-
-## Availability and costs
-
-The current configuration uses free services and is NOT an always-on guarantee.
-Render free web services sleep after 15 minutes without inbound traffic and wake on
-new requests, potentially taking about a minute. See https://render.com/docs/free.
-Removing unused software does not change the hosting provider's sleep policy.
-For a backend without this idle-sleep policy, change to an appropriate paid instance
-or host it on an always-running server. Database/provider quotas and maintenance also
-apply; review each provider's plan for availability requirements. No paid plan is
-selected automatically by this repository.
-
-## Tests and sample data
-
-- Backend: `npm test` (isolated regression tests, including local socket connections).
-- Frontend: `npm test`, `npm run build` and `npm run lint`.
-- Schema: `npx prisma validate` from backend.
-- `npm run seed:subjects`: repeatable subject initialization without demo logins.
-- `node prisma/seed-showcase.js`: optional, repeatable illustrated demo discussions;
-  requires Cloudinary and database credentials. Creates labeled demo accounts with
-  random passwords, not publicly usable login credentials.
-- `npm run prisma:seed`: alias for the subjects-only seed; no shared demo passwords.
-
-Before launch, verify registration/login, image uploads, two-user live replies, votes,
-accepted answers, saved notifications, logout revocation and direct-route refreshes.
-
-## Repository layout
-
-- `frontend/src`: pages, components, contexts and API client.
-- `backend/src`: routes, controllers, middleware, configuration and services.
-- `backend/prisma`: schema, versioned migrations and optional seeds.
-- `backend/test`: regression tests.
-- `postman`: API collection for manual testing.
-- Docker Compose: local development infrastructure and full local stack.
-
-## Email verification and administrator moderation
-
-Registration creates a pending account and never issues a session when verification is enabled.
-Brevo sends a 32-byte random token via its HTTPS API; PostgreSQL holds only its SHA-256 hash.
-The link expires after 30 minutes and requires a confirmation click. Consumption is an atomic
-conditional update. Resending replaces the old token, including after a delivery failure.
-Only one concurrent verification can succeed. Login checks the password before returning
-`EMAIL_NOT_VERIFIED`; protected REST requests and authenticated socket connections check the
-current database record, including when an old JWT is supplied. Deleted and fictional users
-cannot authenticate. Public browsing remains available to guests.
-
-The verification page removes the query token before rendering and does not load external
-fonts, avatars, session restoration or Socket.IO. A no-referrer policy applies to the frontend.
-The token exists only in page memory: after refreshing the page, reopen the email link.
-Do not add analytics or third-party resources to this page. Backend diagnostics omit request
-bodies, provider errors and Prisma query arguments. Infrastructure access logs must also be
-configured to avoid recording query tokens if request URLs are retained.
-
-Public registration/resend responses deliberately do not disclose account existence or
-account-specific delivery success. A failed Brevo request retains the account and reports a
-sanitized server diagnostic. Check Email explains inbox/spam/retry recovery; API/network
-failures and throttling show errors and a server-provided countdown. Invalid, expired and
-used tokens share an error, with a link to request another email.
-
-### Backend Render environment
-
-Keep the existing database, Redis, JWT and Cloudinary values. Add or verify:
-
-```dotenv
-MAIL_MODE=brevo
-BREVO_API_KEY=<your Brevo API key; backend secret only>
-MAIL_FROM_NAME=DoubtSolve
-MAIL_FROM_EMAIL=<the sender email verified in Brevo>
-FRONTEND_URL=https://doubt-solver-web.onrender.com
-EMAIL_VERIFICATION_REQUIRED=true
-EMAIL_VERIFICATION_EXPIRY_MINUTES=30
-EMAIL_RESEND_COOLDOWN_SECONDS=60
-EMAIL_DAILY_BUDGET=280
-ADMIN_EMAIL=babhale.rohan6@gmail.com
-TRUST_PROXY_HOPS=1
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
 ```
 
-The daily budget is a conservative application limit, not a provider quota guarantee. Redis
-atomically checks a cooldown, 5 requests per email/hour, 20 per IP/hour, and a global 280
-requests per rolling 24-hour window. Requests for nonexistent/verified users and failed sends
-also consume quota, preventing account enumeration through quota responses. Auth mutations
-have a separate 60 requests per IP/hour limit. Redis outages fail closed. Direct local
-connections use `TRUST_PROXY_HOPS=0`; only use `1` behind the expected single trusted proxy.
-Startup validates email configuration when verification is enabled. For isolated development
-only, `EMAIL_VERIFICATION_REQUIRED=false` allows the previous login flow; it does not grant
-admin privileges to an unverified address. Never use that override for production.
+Populate the environment files using their existing keys. Configure the database connection, authentication secret, Redis connection, frontend/backend URLs, email delivery settings and administrator authorization settings as required by the implementation. Never commit credentials or `.env` files.
 
-### Migration and deployment
+### Backend
 
-1. Back up your Neon database using your normal backup process.
-2. Deploy the committed backend with `npm ci --include=dev && npx prisma generate` and
-   `npm run start:deploy`. It applies `20261127120000_email_verification` through the existing
-   `prisma migrate deploy` wrapper using `DIRECT_URL` (or `DATABASE_URL` locally).
-3. Do **not** run `migrate dev`, `db push`, or a reset against production. The versioned
-   migration adds fields and a media-cleanup queue; it does not delete existing content.
-4. If the schema fields were manually applied to a database before this migration, reconcile
-   that database's migration history with a backup and schema diff before deploying. Do not
-   blindly mark a partially applied migration as complete.
-5. Deploy the frontend with `npm ci && npm run build`, retaining the `/*` to `/index.html`
-   rewrite. No Brevo/admin secrets belong in frontend variables.
-6. Check the backend migration/startup logs, then exercise registration, verification,
-   verified login, resend, old-link rejection, replies and live notifications.
+```powershell
+cd backend
+npm install
+npx prisma generate
+npx prisma validate
+npx prisma migrate deploy
+node prisma/seed-subjects.js
+node server.js
+```
 
-Local development migration command: `cd backend` then `npm run prisma:deploy`, against a
-local development database. Client generation and validation do not change database data.
-Existing real users remain intact and must verify at next login. Existing fictional showcase
-accounts are flagged `isDemo` by their six exact seed addresses, remain visible and cannot
-log in or receive verification messages. No shared demo password or public bypass is added.
+Use a development database for local setup. The optional `prisma/seed-showcase.js` script is intended for showcase data; review it before running it against any database.
 
-### Your administrator account
+### Frontend
 
-Register or sign in with **babhale.rohan6@gmail.com**, request a verification email, and verify
-ownership of that inbox. Then sign in again and open **Admin** in the navigation or `/admin`.
-The backend computes administrator access from the verified database email matching the
-server-side `ADMIN_EMAIL`. Client fields and JWT role claims cannot grant privileges. No
-password or privileged account is created on your behalf, and the email match alone is not
-sufficient until verification succeeds.
+Open another terminal from the project root:
 
-- Admin lists/searches users with pagination and can delete a user and all their posts.
-- Any doubt page exposes Delete for admins, including other users' doubts and replies.
-- Admins can remove a doubt attachment independently and remove avatars from the user list.
-- Destructive UI actions require confirmation. The admin cannot delete their own account.
-- User deletion cascades related posts/votes/notifications, adjusts surviving vote totals,
-  reopens questions whose accepted reply was removed and disconnects the user's sockets.
-- Image removal is queued durably in the same database transaction. Cloudinary/local storage
-  cleanup runs immediately and retries each minute while the server is running, and on start.
-  CDN deletion uses invalidation. Failed storage cleanup does not restore removed content.
-- Moderation invalidates affected caches and emits a refresh event. During a Redis outage,
-  already cached public content may persist until its existing TTL (at most five minutes).
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-### Validation scope
+Open the URL printed by Vite. Ensure the frontend API configuration points to the running backend.
 
-Backend tests mock Brevo, Prisma and Redis while exercising real local HTTP and Socket.IO
-connections; token concurrency tests use an atomic in-memory database double. Frontend tests
-render verification, registration, login and admin components in jsdom. These are not live
-PostgreSQL/Redis concurrency tests or production browser end-to-end tests. Production inbox
-arrival, Brevo sender approval, Render environment settings and CDN propagation require a
-live deployment check. There is no password reset, moderation audit log, or storage inventory
-for older orphaned assets in this change. User deletion is permanent, not a suspension.
+### Docker
 
-Brevo transport reference: https://developers.brevo.com/reference/send-transac-email
+The repository contains development and deployment Compose configurations. After configuring environment variables, inspect the resolved development configuration and start it from the project root:
 
-### Implementation file inventory
+```powershell
+docker compose -f docker-compose.dev.yml config
+docker compose -f docker-compose.dev.yml up --build
+```
 
-- `Info.md`
-- `README.md`
-- `backend/.env.example`
-- `backend/prisma/migrations/20261127120000_email_verification/migration.sql`
-- `backend/prisma/schema.prisma`
-- `backend/prisma/seed-showcase.js`
-- `backend/server.js`
-- `backend/src/app.js`
-- `backend/src/config/db.js`
-- `backend/src/config/socket.js`
-- `backend/src/config/verification.js`
-- `backend/src/controllers/authController.js`
-- `backend/src/controllers/doubtController.js`
-- `backend/src/controllers/replyController.js`
-- `backend/src/middleware/adminMiddleware.js`
-- `backend/src/middleware/authMiddleware.js`
-- `backend/src/middleware/authRateLimit.js`
-- `backend/src/middleware/errorMiddleware.js`
-- `backend/src/routes/adminRoutes.js`
-- `backend/src/routes/authRoutes.js`
-- `backend/src/services/emailService.js`
-- `backend/src/services/moderationService.js`
-- `backend/src/services/uploadService.js`
-- `backend/src/services/verificationService.js`
-- `backend/test/deployment.test.js`
-- `backend/test/email-verification.test.js`
-- `backend/test/moderation.test.js`
-- `frontend/index.html`
-- `frontend/package-lock.json`
-- `frontend/package.json`
-- `frontend/src/App.jsx`
-- `frontend/src/components/layout/Navbar.jsx`
-- `frontend/src/components/reply/ReplyCard.jsx`
-- `frontend/src/context/AuthContext.jsx`
-- `frontend/src/main.jsx`
-- `frontend/src/pages/Admin.jsx`
-- `frontend/src/pages/CheckEmail.jsx`
-- `frontend/src/pages/DoubtDetail.jsx`
-- `frontend/src/pages/Login.jsx`
-- `frontend/src/pages/Register.jsx`
-- `frontend/src/pages/VerifyEmail.jsx`
-- `frontend/src/services/api.js`
-- `frontend/src/styles/global.css`
-- `frontend/src/utils/verification.js`
-- `frontend/test/verification.test.jsx`
-- `frontend/vitest.config.js`
-- `render.yaml`
+Stop the development services with `docker compose -f docker-compose.dev.yml down`.
+
+## Account verification and administration
+
+New users register and receive an email verification link. The check-email screen guides them through verification, and the verification page processes the token. The backend includes dedicated email, verification and rate-limiting services. Email verification establishes ownership of the registered email address; administrative authorization is a separate permission check.
+
+The admin dashboard is backed by admin routes, middleware and moderation services. Administrative operations include deleting doubts, replies and users, and removing uploaded media. Admin privileges must be configured through the backend's supported authorization mechanism, not granted by frontend state.
+
+## Deployment
+
+The repository includes `render.yaml`, separate frontend and backend Dockerfiles, and an Nginx configuration. Configure the Render services using the blueprint and the actual environment templates. Set the production database, Redis, authentication, mail delivery, allowed frontend origin and public verification-link URL before deploying. Apply committed Prisma migrations to the production database and verify the registration-to-email-verification flow on the live application.
+
+## Testing
+
+Run `npm run` in each application directory to inspect the available scripts, then run the configured test command (typically `npm test`). The repository includes tests for email verification, verification configuration, moderation, deployment and unique views, plus frontend verification tests.
