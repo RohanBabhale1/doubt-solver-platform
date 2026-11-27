@@ -12,7 +12,6 @@ const { storeImage } = require('../src/services/uploadService');
 const cloudinary = require('cloudinary').v2;
 
 process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-tests';
-process.env.KAFKA_ENABLED = 'false';
 redis.get = async (key) => key.includes('revoked') ? '1' : null;
 redis.sadd = redis.srem = async () => 1;
 prisma.user.findUnique = async ({ where }) => ({ id: where.id, name: 'Verified name' });

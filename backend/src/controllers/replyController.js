@@ -2,7 +2,6 @@ const { recordView } = require('../services/viewService');
 const { withNotification } = require('../services/notificationService');
 const prisma = require('../config/db');
 const redis = require('../config/redis');
-const { publishEvent } = require('../kafka/producer');
 const { getIO } = require('../config/socket');
 
 const REPLY_INCLUDE = {
@@ -39,7 +38,7 @@ exports.createReply = async (req, res, next) => {
     });
     if (!doubt) return res.status(404).json({ message: 'Doubt not found' });
 
-    const { result: reply, payload } = await withNotification(
+    const { result: reply } = await withNotification(
       async (tx) => {
         await recordView(doubtId, `user:${req.user.userId}`, tx);
         return tx.reply.create({ data: { body: body.trim(), doubtId, authorId: req.user.userId }, include: REPLY_INCLUDE });
@@ -49,7 +48,6 @@ exports.createReply = async (req, res, next) => {
         replyAuthorId: req.user.userId, replyAuthorName: created.author.name
       } })
     );
-    if (process.env.KAFKA_ENABLED === 'true') await publishEvent('reply-events', payload);
 
     await redis.del(`doubt:${doubtId}`);
 
@@ -98,11 +96,6 @@ exports.deleteReply = async (req, res, next) => {
     await prisma.reply.delete({ where: { id } });
     await redis.del(`doubt:${reply.doubtId}`);
 
-    await publishEvent('reply-events', {
-      event: 'reply-deleted',
-      timestamp: new Date().toISOString(),
-      data: { replyId: id, doubtId: reply.doubtId, authorId: reply.authorId }
-    });
 
     res.json({ message: 'Reply deleted' });
   } catch (err) {
@@ -123,7 +116,7 @@ exports.acceptReply = async (req, res, next) => {
       return res.status(403).json({ message: 'Only the doubt author can accept an answer' });
     }
 
-    const { result: updated, payload } = await withNotification(async (tx) => {
+    const { result: updated } = await withNotification(async (tx) => {
       await tx.reply.updateMany({ where: { doubtId: reply.doubtId, isAccepted: true }, data: { isAccepted: false } });
       const updated = await tx.reply.update({ where: { id: replyId }, data: { isAccepted: true }, include: REPLY_INCLUDE });
       await tx.doubt.update({ where: { id: reply.doubtId }, data: { isSolved: true } });
@@ -131,7 +124,6 @@ exports.acceptReply = async (req, res, next) => {
     }, () => ({ event: 'answer-accepted', timestamp: new Date().toISOString(), data: {
       replyId, doubtId: reply.doubtId, replyAuthorId: reply.authorId, replyAuthorName: reply.author.name
     } }));
-    if (process.env.KAFKA_ENABLED === 'true') await publishEvent('reply-events', payload);
 
     await redis.del(`doubt:${reply.doubtId}`);
 

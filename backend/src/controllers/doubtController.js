@@ -2,7 +2,6 @@ const { recordView } = require('../services/viewService');
 const { storeImage } = require('../services/uploadService');
 const prisma = require('../config/db');
 const redis = require('../config/redis');
-const { publishEvent } = require('../kafka/producer');
 const { getIO } = require('../config/socket');
 
 const DOUBT_INCLUDE = {
@@ -31,17 +30,6 @@ exports.createDoubt = async (req, res, next) => {
 
     await redis.del('doubts:popular');
 
-    await publishEvent('doubt-events', {
-      event: 'doubt-created',
-      timestamp: new Date().toISOString(),
-      data: {
-        doubtId: doubt.id,
-        title: doubt.title,
-        subjectId,
-        authorId: doubt.authorId,
-        authorName: doubt.author.name
-      }
-    });
 
     try {
       const io = getIO();
@@ -170,11 +158,6 @@ exports.deleteDoubt = async (req, res, next) => {
     await redis.del(`doubt:${id}`);
     await redis.del('doubts:popular');
 
-    await publishEvent('doubt-events', {
-      event: 'doubt-deleted',
-      timestamp: new Date().toISOString(),
-      data: { doubtId: id, authorId: doubt.authorId }
-    });
 
     res.json({ message: 'Doubt deleted' });
   } catch (err) {
@@ -202,11 +185,6 @@ exports.solveDoubt = async (req, res, next) => {
       io.to(`doubt:${id}`).emit('doubt_solved', { doubtId: id });
     } catch (_) {}
 
-    await publishEvent('doubt-events', {
-      event: 'doubt-solved',
-      timestamp: new Date().toISOString(),
-      data: { doubtId: id, authorId: doubt.authorId }
-    });
 
     res.json(updated);
   } catch (err) {

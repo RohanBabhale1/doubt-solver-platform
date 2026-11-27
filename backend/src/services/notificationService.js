@@ -31,20 +31,15 @@ const createNotification = async (payload, db = prisma) => {
   return data ? db.notification.create({ data }) : null;
 };
 
-const processNotification = async (payload) => {
-  const notification = await createNotification(payload);
-  emitNotification(notification);
-  return notification;
-};
-// In direct mode, commit the domain change and notification together.
+// Commit the change and notification together, then emit after commit.
 const withNotification = async (operation, payloadFor) => {
-  const { result, notification, payload } = await prisma.$transaction(async (tx) => {
+  const { result, notification } = await prisma.$transaction(async (tx) => {
     const result = await operation(tx);
     const payload = payloadFor(result);
-    const notification = process.env.KAFKA_ENABLED === 'true' ? null : await createNotification(payload, tx);
-    return { result, notification, payload };
+    const notification = await createNotification(payload, tx);
+    return { result, notification };
   });
   emitNotification(notification);
-  return { result, payload };
+  return { result };
 };
-module.exports = { withNotification, notificationData, createNotification, emitNotification, processNotification };
+module.exports = { withNotification, notificationData, createNotification, emitNotification };

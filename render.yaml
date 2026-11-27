@@ -13,8 +13,6 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
-      - key: KAFKA_ENABLED
-        value: "false"
       - key: UPLOAD_PROVIDER
         value: cloudinary
       - key: JWT_SECRET

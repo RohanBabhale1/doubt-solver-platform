@@ -1,7 +1,7 @@
 {
   "name": "doubt-solver-backend",
   "version": "1.0.0",
-  "description": "Real-Time Doubt Solving Platform â€” Backend API",
+  "description": "Real-Time Doubt Solving Platform — Backend API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,14 +9,14 @@
     "prisma:migrate": "npx prisma migrate dev",
     "prisma:generate": "npx prisma generate",
     "prisma:studio": "npx prisma studio",
-    "prisma:seed": "node prisma/seed.js",
+    "prisma:seed": "node prisma/seed-subjects.js",
     "seed:subjects": "node prisma/seed-subjects.js",
     "test": "node --test",
     "start:deploy": "node scripts/migrate.js && node server.js",
     "prisma:deploy": "node scripts/migrate.js"
   },
   "prisma": {
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed-subjects.js"
   },
   "dependencies": {
     "@prisma/client": "^5.7.0",
@@ -27,7 +27,6 @@
     "express": "^4.18.2",
     "ioredis": "^5.3.2",
     "jsonwebtoken": "^9.0.2",
-    "kafkajs": "^2.2.4",
     "multer": "^2.5.0",
     "socket.io": "^4.6.2"
   },
