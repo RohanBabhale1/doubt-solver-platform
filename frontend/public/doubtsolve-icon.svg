@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>DoubtSolve</title>
+  <rect width="64" height="64" rx="16" fill="#1DBF73"/>
+  <path d="M17 29v14c7 7 23 7 30 0V29" fill="#443450"/>
+  <path d="M10 25 32 15 54 25 32 36Z" fill="#35283F"/>
+  <path d="m32 25 16 7v13" fill="none" stroke="#F6C90E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m48 42-3 9h6Z" fill="#F6C90E"/>
+</svg>
