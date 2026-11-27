@@ -48,6 +48,7 @@ model Doubt {
   authorId  String
   subject   Subject @relation(fields: [subjectId], references: [id])
   subjectId String
+  views     DoubtView[]
   replies   Reply[]
 
   @@index([subjectId])
@@ -109,4 +110,11 @@ enum NotificationType {
   VOTE_RECEIVED
   ANSWER_ACCEPTED
   NEW_DOUBT_IN_SUBJECT
+}
+model DoubtView {
+  doubtId String
+  viewerKey String
+  doubt Doubt @relation(fields: [doubtId], references: [id], onDelete: Cascade)
+  @@id([doubtId, viewerKey])
+  @@map("doubt_views")
 }

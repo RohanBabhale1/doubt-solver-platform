@@ -1,3 +1,4 @@
+const { recordView } = require('../services/viewService');
 const { storeImage } = require('../services/uploadService');
 const prisma = require('../config/db');
 const redis = require('../config/redis');
@@ -102,8 +103,8 @@ exports.getDoubtById = async (req, res, next) => {
 
     const cached = await redis.get(cacheKey);
     if (cached) {
-      await prisma.doubt.update({ where: { id }, data: { viewCount: { increment: 1 } } }).catch(() => {});
-      return res.json(JSON.parse(cached));
+      const current = await recordView(id, req.viewerKey);
+      return res.json({ ...JSON.parse(cached), viewCount: current.viewCount });
     }
 
     const doubt = await prisma.doubt.findUnique({
@@ -123,7 +124,7 @@ exports.getDoubtById = async (req, res, next) => {
 
     if (!doubt) return res.status(404).json({ message: 'Doubt not found' });
 
-    await prisma.doubt.update({ where: { id }, data: { viewCount: { increment: 1 } } });
+    doubt.viewCount = (await recordView(id, req.viewerKey)).viewCount;
     await redis.set(cacheKey, JSON.stringify(doubt), 'EX', 120);
 
     res.json(doubt);
@@ -274,8 +275,8 @@ exports.getMyDoubts = async (req, res, next) => {
 exports.incrementView = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await prisma.doubt.update({ where: { id }, data: { viewCount: { increment: 1 } } });
-    res.json({ message: 'View counted' });
+    const result = await recordView(id, req.viewerKey);
+    res.json(result);
   } catch (err) {
     next(err);
   }

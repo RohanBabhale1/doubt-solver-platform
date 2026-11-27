@@ -5,6 +5,9 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  let visitor = localStorage.getItem('visitorId');
+  if (!visitor) { visitor = crypto.randomUUID(); localStorage.setItem('visitorId', visitor); }
+  config.headers['X-Visitor-Id'] = visitor;
   const token = localStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

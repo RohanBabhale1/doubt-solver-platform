@@ -1,3 +1,4 @@
+const { recordView } = require('../services/viewService');
 const { withNotification } = require('../services/notificationService');
 const prisma = require('../config/db');
 const redis = require('../config/redis');
@@ -39,9 +40,10 @@ exports.createReply = async (req, res, next) => {
     if (!doubt) return res.status(404).json({ message: 'Doubt not found' });
 
     const { result: reply, payload } = await withNotification(
-      (tx) => tx.reply.create({
-        data: { body: body.trim(), doubtId, authorId: req.user.userId }, include: REPLY_INCLUDE
-      }),
+      async (tx) => {
+        await recordView(doubtId, `user:${req.user.userId}`, tx);
+        return tx.reply.create({ data: { body: body.trim(), doubtId, authorId: req.user.userId }, include: REPLY_INCLUDE });
+      },
       (created) => ({ event: 'reply-added', timestamp: new Date().toISOString(), data: {
         replyId: created.id, doubtId, doubtAuthorId: doubt.authorId,
         replyAuthorId: req.user.userId, replyAuthorName: created.author.name
