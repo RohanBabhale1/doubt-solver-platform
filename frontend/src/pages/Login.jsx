@@ -28,8 +28,6 @@ const Login = () => {
     }
   };
 
-  const fillDemo = (email) => setForm({ email, password: "password123" });
-
   return (
     <div className="auth-page">
       <div className="auth-card">
@@ -38,26 +36,6 @@ const Login = () => {
           <h1 className="auth-card-title">Welcome Back</h1>
           <p className="auth-card-subtitle">
             Sign in to your DoubtSolve account
-          </p>
-        </div>
-
-        <div className="demo-creds">
-          <p>🧪 Demo accounts:</p>
-          <p>
-            <strong
-              style={{ cursor: "pointer", textDecoration: "underline" }}
-              onClick={() => fillDemo("alice@demo.com")}
-            >
-              alice@demo.com
-            </strong>{" "}
-            or{" "}
-            <strong
-              style={{ cursor: "pointer", textDecoration: "underline" }}
-              onClick={() => fillDemo("bob@demo.com")}
-            >
-              bob@demo.com
-            </strong>{" "}
-            / password123
           </p>
         </div>
 
