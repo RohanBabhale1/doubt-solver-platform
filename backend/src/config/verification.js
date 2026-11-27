@@ -16,11 +16,19 @@ function validateEmailConfig() {
   if (!['true', 'false', undefined].includes(process.env.EMAIL_VERIFICATION_REQUIRED)) throw new Error('Invalid EMAIL_VERIFICATION_REQUIRED');
   settings();
   if (!required()) return;
-  if (process.env.MAIL_MODE !== 'brevo' || !process.env.BREVO_API_KEY ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.MAIL_FROM_EMAIL || '') || !process.env.MAIL_FROM_NAME) {
-    throw new Error('Email verification requires MAIL_MODE=brevo, BREVO_API_KEY, MAIL_FROM_NAME and MAIL_FROM_EMAIL');
+  const problems = [];
+  if (process.env.MAIL_MODE !== 'brevo') problems.push('MAIL_MODE must be brevo');
+  if (!process.env.BREVO_API_KEY?.trim()) problems.push('BREVO_API_KEY is missing or empty');
+  if (!process.env.MAIL_FROM_NAME?.trim()) problems.push('MAIL_FROM_NAME is missing or empty');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.MAIL_FROM_EMAIL || '')) {
+    problems.push('MAIL_FROM_EMAIL must be a valid email address');
   }
-  const url = new URL(process.env.FRONTEND_URL);
+  if (problems.length) {
+    throw new Error(`Email configuration invalid: ${problems.join('; ')}. Set these variables on the backend Render service, then save and redeploy. Values are omitted for security.`);
+  }
+  let url;
+  try { url = new URL(process.env.FRONTEND_URL); }
+  catch (_) { throw new Error('FRONTEND_URL is missing or is not a valid URL'); }
   if (url.username || url.password || url.pathname !== '/' || url.search || url.hash ||
       !(url.protocol === 'https:' || (process.env.NODE_ENV !== 'production' && url.protocol === 'http:'))) {
     throw new Error('FRONTEND_URL must be a valid HTTPS origin (HTTP allowed locally)');
