@@ -89,18 +89,12 @@ exports.updateReply = async (req, res, next) => {
 exports.deleteReply = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const reply = await prisma.reply.findUnique({ where: { id } });
-    if (!reply) return res.status(404).json({ message: 'Reply not found' });
-    if (reply.authorId !== req.user.userId) return res.status(403).json({ message: 'Forbidden' });
-
-    await prisma.reply.delete({ where: { id } });
-    await redis.del(`doubt:${reply.doubtId}`);
-
-
+    const row = await prisma.reply.findUnique({ where: { id } });
+    if (!row) return res.status(404).json({ message: 'Not found' });
+    if (row.authorId !== req.user.userId && !req.user.isAdmin) return res.status(403).json({ message: 'Forbidden' });
+    await require('../services/moderationService').deleteReply(id);
     res.json({ message: 'Reply deleted' });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 exports.acceptReply = async (req, res, next) => {

@@ -103,7 +103,7 @@ const ReplyCard = ({
           </button>
         )}
 
-        {user && reply.authorId === user.id && (
+        {user && (reply.authorId === user.id || user.isAdmin) && (
           <button className="delete-reply-btn" onClick={handleDelete}>
             🗑 Delete
           </button>

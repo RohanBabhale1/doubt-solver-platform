@@ -8,18 +8,28 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  name          String
-  email         String         @unique
-  password      String
-  bio           String?
-  avatarUrl     String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  doubts        Doubt[]
-  replies       Reply[]
-  votes         Vote[]
-  notifications Notification[]
+  id                     String         @id @default(uuid())
+  name                   String
+  email                  String         @unique
+  password               String
+  bio                    String?
+  avatarUrl              String?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  isDemo                 Boolean        @default(false)
+
+  // Email verification
+  emailVerified          Boolean        @default(false)
+  emailVerifiedAt        DateTime?
+  verificationTokenHash  String?        @unique
+  verificationExpiresAt  DateTime?
+
+  // Relationships
+  doubts                 Doubt[]
+  replies                Reply[]
+  votes                  Vote[]
+  notifications          Notification[]
 
   @@map("users")
 }
@@ -117,4 +127,12 @@ model DoubtView {
   doubt Doubt @relation(fields: [doubtId], references: [id], onDelete: Cascade)
   @@id([doubtId, viewerKey])
   @@map("doubt_views")
+}
+
+// Durable cleanup survives provider failures and backend restarts.
+model MediaDeletion {
+  id String @id @default(uuid())
+  url String @unique
+  createdAt DateTime @default(now())
+  @@map("media_deletions")
 }

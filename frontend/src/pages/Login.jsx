@@ -22,7 +22,9 @@ const Login = () => {
       loginUser(res.data.token, res.data.user);
       navigate("/");
     } catch (err) {
-      setError(err?.response?.data?.message || "Login failed");
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        navigate('/check-email', { state: { email: form.email, message: 'Verify your email before signing in. Request a link below.' } });
+      } else setError(err?.response?.data?.message || "Login failed");
     } finally {
       setLoading(false);
     }

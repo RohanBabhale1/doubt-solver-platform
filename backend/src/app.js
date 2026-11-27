@@ -4,6 +4,8 @@ const path = require('path');
 require('dotenv').config();
 
 const app = express();
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 0));
+app.use('/api/auth', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -17,6 +19,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes
+app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/doubts', require('./routes/doubtRoutes'));
 app.use('/api/replies', require('./routes/replyRoutes'));

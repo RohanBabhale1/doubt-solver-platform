@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import Navbar from './components/layout/Navbar';
@@ -12,7 +12,14 @@ import CreateDoubt from './pages/CreateDoubt';
 import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
 
-function App() {
+import CheckEmail from './pages/CheckEmail';
+import VerifyEmail from './pages/VerifyEmail';
+import Admin from './pages/Admin';
+
+function App({ verificationToken }) {
+  const location = useLocation();
+  // Verification renders without avatar requests, socket connections or session restoration.
+  if (location.pathname === '/verify-email') return <VerifyEmail token={verificationToken} />;
   return (
     <AuthProvider>
       <SocketProvider>
@@ -20,6 +27,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/check-email" element={<CheckEmail />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/register" element={<Register />} />
           <Route path="/doubts" element={<DoubtList />} />
           <Route path="/doubts/:id" element={<DoubtDetail />} />

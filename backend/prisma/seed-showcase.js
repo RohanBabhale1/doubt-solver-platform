@@ -19,7 +19,7 @@ const esc = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>'
 async function main(){
  const names=['Aarav Sharma','Meera Iyer','Kabir Patel','Ananya Rao','Riya Sen','Dev Kulkarni'];
  const users=[];
- for(let i=0;i<names.length;i++) users.push(await db.user.upsert({where:{email:`sample-${i}@doubtsolve.example`},update:{},create:{name:names[i]+' (Demo)',email:`sample-${i}@doubtsolve.example`,password:await bcrypt.hash(randomBytes(32).toString('hex'),10),bio:'Fictional demo student account. Posts are sample educational discussions, not live user activity.'}}));
+ for(let i=0;i<names.length;i++) users.push(await db.user.upsert({where:{email:`sample-${i}@doubtsolve.example`},update:{isDemo:true},create:{isDemo:true,name:names[i]+' (Demo)',email:`sample-${i}@doubtsolve.example`,password:await bcrypt.hash(randomBytes(32).toString('hex'),10),bio:'Fictional demo student account. Posts are sample educational discussions, not live user activity.'}}));
  for(let i=0;i<samples.length;i++){
   const [subject,title,body,answer,followup,heading,caption]=samples[i];
   const id=`demo-discussion-v1-${i}`;

@@ -1,7 +1,7 @@
 import { mediaUrl } from '../utils/media';
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { getDoubt, createReply, deleteDoubt } from "../services/api";
+import { getDoubt, createReply, deleteDoubt, removeUpload } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useSocket } from "../hooks/useSocket";
 import ReplyCard from "../components/reply/ReplyCard";
@@ -49,6 +49,7 @@ const DoubtDetail = () => {
     socket.on("connect", reconnect);
     if (socket.connected) joinRoom();
 
+    socket.on("content_moderated", fetchDoubt);
     socket.on("new_reply", (reply) => {
       setReplies((prev) => {
         if (prev.find((r) => r.id === reply.id)) return prev;
@@ -86,6 +87,7 @@ const DoubtDetail = () => {
     return () => {
       socket.off("connect", reconnect);
       socket.emit("leave_doubt", { doubtId: id });
+      socket.off("content_moderated", fetchDoubt);
       socket.off("new_reply");
       socket.off("user_typing");
       socket.off("user_stopped_typing");
@@ -114,6 +116,7 @@ const DoubtDetail = () => {
 
   const handleDeleted = (replyId) => {
     setReplies((prev) => prev.filter((r) => r.id !== replyId));
+    fetchDoubt();
   };
 
   const handleVoted = (replyId, voteCount) => {
@@ -188,6 +191,11 @@ const DoubtDetail = () => {
             />
           )}
 
+          {user?.isAdmin && doubt.imageUrl && <button className="btn btn-danger btn-sm" onClick={async () => {
+            if (!window.confirm('Remove this attachment?')) return;
+            try { await removeUpload('doubt', id); await fetchDoubt(); }
+            catch (err) { alert(err.response?.data?.message || 'Unable to remove attachment'); }
+          }}>Remove attachment</button>}
           <div className="doubt-detail-meta">
             <div className="doubt-meta-item">
               <Avatar
@@ -207,7 +215,7 @@ const DoubtDetail = () => {
             </div>
             <div className="doubt-meta-item">👁 {doubt.viewCount} views</div>
             <div className="doubt-meta-item">💬 {replies.length} replies</div>
-            {user && user.id === doubt.authorId && (
+            {user && (user.id === doubt.authorId || user.isAdmin) && (
               <button
                 className="btn btn-danger btn-sm"
                 onClick={handleDeleteDoubt}

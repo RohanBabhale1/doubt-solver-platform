@@ -1,5 +1,5 @@
 const errorMiddleware = (err, req, res, next) => {
-  console.error('[Error]', err.message);
+  console.error('[Error]', err.code || err.name || 'Request failed');
 
   // Multer errors
   if (err.code === 'LIMIT_FILE_SIZE') {
@@ -31,7 +31,7 @@ const errorMiddleware = (err, req, res, next) => {
 
   // Default
   res.status(err.status || 500).json({
-    message: err.message || 'Internal server error'
+    message: err.status && err.status < 500 ? err.message : 'Service temporarily unavailable. Please try again.'
   });
 };
 

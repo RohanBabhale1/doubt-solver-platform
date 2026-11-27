@@ -150,19 +150,12 @@ exports.updateDoubt = async (req, res, next) => {
 exports.deleteDoubt = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const doubt = await prisma.doubt.findUnique({ where: { id } });
-    if (!doubt) return res.status(404).json({ message: 'Doubt not found' });
-    if (doubt.authorId !== req.user.userId) return res.status(403).json({ message: 'Forbidden' });
-
-    await prisma.doubt.delete({ where: { id } });
-    await redis.del(`doubt:${id}`);
-    await redis.del('doubts:popular');
-
-
+    const row = await prisma.doubt.findUnique({ where: { id } });
+    if (!row) return res.status(404).json({ message: 'Not found' });
+    if (row.authorId !== req.user.userId && !req.user.isAdmin) return res.status(403).json({ message: 'Forbidden' });
+    await require('../services/moderationService').deleteDoubt(id);
     res.json({ message: 'Doubt deleted' });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 exports.solveDoubt = async (req, res, next) => {

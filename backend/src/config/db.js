@@ -1,7 +1,8 @@
 const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error']
+  // Prisma errors can contain query arguments; controllers emit sanitized diagnostics.
+  log: []
 });
 
 module.exports = prisma;

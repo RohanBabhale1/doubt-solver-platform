@@ -13,7 +13,7 @@ export const AuthProvider = ({ children }) => {
       getMe()
         .then(res => setUser(res.data))
         .catch((err) => {
-          if (err.response?.status === 401) localStorage.removeItem('token');
+          if (err.response?.status === 401 || err.response?.data?.code === 'EMAIL_NOT_VERIFIED') localStorage.removeItem('token');
           setUser(null);
         })
         .finally(() => setLoading(false));

@@ -21,10 +21,16 @@ const Register = () => {
     setLoading(true);
     try {
       const res = await apiRegister(form);
-      loginUser(res.data.token, res.data.user);
-      navigate("/");
+      if (res.data.verificationRequired) {
+        navigate('/check-email', { state: { email: form.email, ...res.data } });
+      } else {
+        loginUser(res.data.token, res.data.user);
+        navigate('/');
+      }
     } catch (err) {
-      setError(err?.response?.data?.message || "Registration failed");
+      if (err.response?.status === 429) {
+        navigate('/check-email', { state: { email: form.email, resendAfter: err.response.data.retryAfter, message: 'Please wait, then request a verification link. If your account is already verified, sign in.' } });
+      } else setError(err?.response?.data?.message || "Registration failed");
     } finally {
       setLoading(false);
     }

@@ -16,7 +16,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED' && !err.config?.url?.includes('/auth/login')) {
+      localStorage.removeItem('token');
+      window.location.href = '/check-email';
+    }
+    if (err.response?.status === 401 && !err.config?.url?.startsWith('/auth/')) {
       localStorage.removeItem('token');
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login';
@@ -83,3 +87,8 @@ export const getMyStats = () => api.get('/profile/stats');
 export const getPlatformStats = () => api.get('/stats/platform');
 
 export default api;
+export const verifyEmail = token => api.post('/auth/verify-email', { token });
+export const resendVerification = email => api.post('/auth/resend-verification', { email });
+export const getAdminUsers = params => api.get('/admin/users', { params });
+export const deleteUser = id => api.delete(`/admin/users/${id}`);
+export const removeUpload = (kind, id) => api.delete(`/admin/uploads/${kind}/${id}`);

@@ -93,7 +93,7 @@ selected automatically by this repository.
 ## Tests and sample data
 
 - Backend: `npm test` (isolated regression tests, including local socket connections).
-- Frontend: `npm run build` and `npm run lint`.
+- Frontend: `npm test`, `npm run build` and `npm run lint`.
 - Schema: `npx prisma validate` from backend.
 - `npm run seed:subjects`: repeatable subject initialization without demo logins.
 - `node prisma/seed-showcase.js`: optional, repeatable illustrated demo discussions;
@@ -112,3 +112,160 @@ accepted answers, saved notifications, logout revocation and direct-route refres
 - `backend/test`: regression tests.
 - `postman`: API collection for manual testing.
 - Docker Compose: local development infrastructure and full local stack.
+
+## Email verification and administrator moderation
+
+Registration creates a pending account and never issues a session when verification is enabled.
+Brevo sends a 32-byte random token via its HTTPS API; PostgreSQL holds only its SHA-256 hash.
+The link expires after 30 minutes and requires a confirmation click. Consumption is an atomic
+conditional update. Resending replaces the old token, including after a delivery failure.
+Only one concurrent verification can succeed. Login checks the password before returning
+`EMAIL_NOT_VERIFIED`; protected REST requests and authenticated socket connections check the
+current database record, including when an old JWT is supplied. Deleted and fictional users
+cannot authenticate. Public browsing remains available to guests.
+
+The verification page removes the query token before rendering and does not load external
+fonts, avatars, session restoration or Socket.IO. A no-referrer policy applies to the frontend.
+The token exists only in page memory: after refreshing the page, reopen the email link.
+Do not add analytics or third-party resources to this page. Backend diagnostics omit request
+bodies, provider errors and Prisma query arguments. Infrastructure access logs must also be
+configured to avoid recording query tokens if request URLs are retained.
+
+Public registration/resend responses deliberately do not disclose account existence or
+account-specific delivery success. A failed Brevo request retains the account and reports a
+sanitized server diagnostic. Check Email explains inbox/spam/retry recovery; API/network
+failures and throttling show errors and a server-provided countdown. Invalid, expired and
+used tokens share an error, with a link to request another email.
+
+### Backend Render environment
+
+Keep the existing database, Redis, JWT and Cloudinary values. Add or verify:
+
+```dotenv
+MAIL_MODE=brevo
+BREVO_API_KEY=<your Brevo API key; backend secret only>
+MAIL_FROM_NAME=DoubtSolve
+MAIL_FROM_EMAIL=<the sender email verified in Brevo>
+FRONTEND_URL=https://doubt-solver-web.onrender.com
+EMAIL_VERIFICATION_REQUIRED=true
+EMAIL_VERIFICATION_EXPIRY_MINUTES=30
+EMAIL_RESEND_COOLDOWN_SECONDS=60
+EMAIL_DAILY_BUDGET=280
+ADMIN_EMAIL=babhale.rohan6@gmail.com
+TRUST_PROXY_HOPS=1
+```
+
+The daily budget is a conservative application limit, not a provider quota guarantee. Redis
+atomically checks a cooldown, 5 requests per email/hour, 20 per IP/hour, and a global 280
+requests per rolling 24-hour window. Requests for nonexistent/verified users and failed sends
+also consume quota, preventing account enumeration through quota responses. Auth mutations
+have a separate 60 requests per IP/hour limit. Redis outages fail closed. Direct local
+connections use `TRUST_PROXY_HOPS=0`; only use `1` behind the expected single trusted proxy.
+Startup validates email configuration when verification is enabled. For isolated development
+only, `EMAIL_VERIFICATION_REQUIRED=false` allows the previous login flow; it does not grant
+admin privileges to an unverified address. Never use that override for production.
+
+### Migration and deployment
+
+1. Back up your Neon database using your normal backup process.
+2. Deploy the committed backend with `npm ci --include=dev && npx prisma generate` and
+   `npm run start:deploy`. It applies `20261127120000_email_verification` through the existing
+   `prisma migrate deploy` wrapper using `DIRECT_URL` (or `DATABASE_URL` locally).
+3. Do **not** run `migrate dev`, `db push`, or a reset against production. The versioned
+   migration adds fields and a media-cleanup queue; it does not delete existing content.
+4. If the schema fields were manually applied to a database before this migration, reconcile
+   that database's migration history with a backup and schema diff before deploying. Do not
+   blindly mark a partially applied migration as complete.
+5. Deploy the frontend with `npm ci && npm run build`, retaining the `/*` to `/index.html`
+   rewrite. No Brevo/admin secrets belong in frontend variables.
+6. Check the backend migration/startup logs, then exercise registration, verification,
+   verified login, resend, old-link rejection, replies and live notifications.
+
+Local development migration command: `cd backend` then `npm run prisma:deploy`, against a
+local development database. Client generation and validation do not change database data.
+Existing real users remain intact and must verify at next login. Existing fictional showcase
+accounts are flagged `isDemo` by their six exact seed addresses, remain visible and cannot
+log in or receive verification messages. No shared demo password or public bypass is added.
+
+### Your administrator account
+
+Register or sign in with **babhale.rohan6@gmail.com**, request a verification email, and verify
+ownership of that inbox. Then sign in again and open **Admin** in the navigation or `/admin`.
+The backend computes administrator access from the verified database email matching the
+server-side `ADMIN_EMAIL`. Client fields and JWT role claims cannot grant privileges. No
+password or privileged account is created on your behalf, and the email match alone is not
+sufficient until verification succeeds.
+
+- Admin lists/searches users with pagination and can delete a user and all their posts.
+- Any doubt page exposes Delete for admins, including other users' doubts and replies.
+- Admins can remove a doubt attachment independently and remove avatars from the user list.
+- Destructive UI actions require confirmation. The admin cannot delete their own account.
+- User deletion cascades related posts/votes/notifications, adjusts surviving vote totals,
+  reopens questions whose accepted reply was removed and disconnects the user's sockets.
+- Image removal is queued durably in the same database transaction. Cloudinary/local storage
+  cleanup runs immediately and retries each minute while the server is running, and on start.
+  CDN deletion uses invalidation. Failed storage cleanup does not restore removed content.
+- Moderation invalidates affected caches and emits a refresh event. During a Redis outage,
+  already cached public content may persist until its existing TTL (at most five minutes).
+
+### Validation scope
+
+Backend tests mock Brevo, Prisma and Redis while exercising real local HTTP and Socket.IO
+connections; token concurrency tests use an atomic in-memory database double. Frontend tests
+render verification, registration, login and admin components in jsdom. These are not live
+PostgreSQL/Redis concurrency tests or production browser end-to-end tests. Production inbox
+arrival, Brevo sender approval, Render environment settings and CDN propagation require a
+live deployment check. There is no password reset, moderation audit log, or storage inventory
+for older orphaned assets in this change. User deletion is permanent, not a suspension.
+
+Brevo transport reference: https://developers.brevo.com/reference/send-transac-email
+
+### Implementation file inventory
+
+- `Info.md`
+- `README.md`
+- `backend/.env.example`
+- `backend/prisma/migrations/20261127120000_email_verification/migration.sql`
+- `backend/prisma/schema.prisma`
+- `backend/prisma/seed-showcase.js`
+- `backend/server.js`
+- `backend/src/app.js`
+- `backend/src/config/db.js`
+- `backend/src/config/socket.js`
+- `backend/src/config/verification.js`
+- `backend/src/controllers/authController.js`
+- `backend/src/controllers/doubtController.js`
+- `backend/src/controllers/replyController.js`
+- `backend/src/middleware/adminMiddleware.js`
+- `backend/src/middleware/authMiddleware.js`
+- `backend/src/middleware/authRateLimit.js`
+- `backend/src/middleware/errorMiddleware.js`
+- `backend/src/routes/adminRoutes.js`
+- `backend/src/routes/authRoutes.js`
+- `backend/src/services/emailService.js`
+- `backend/src/services/moderationService.js`
+- `backend/src/services/uploadService.js`
+- `backend/src/services/verificationService.js`
+- `backend/test/deployment.test.js`
+- `backend/test/email-verification.test.js`
+- `backend/test/moderation.test.js`
+- `frontend/index.html`
+- `frontend/package-lock.json`
+- `frontend/package.json`
+- `frontend/src/App.jsx`
+- `frontend/src/components/layout/Navbar.jsx`
+- `frontend/src/components/reply/ReplyCard.jsx`
+- `frontend/src/context/AuthContext.jsx`
+- `frontend/src/main.jsx`
+- `frontend/src/pages/Admin.jsx`
+- `frontend/src/pages/CheckEmail.jsx`
+- `frontend/src/pages/DoubtDetail.jsx`
+- `frontend/src/pages/Login.jsx`
+- `frontend/src/pages/Register.jsx`
+- `frontend/src/pages/VerifyEmail.jsx`
+- `frontend/src/services/api.js`
+- `frontend/src/styles/global.css`
+- `frontend/src/utils/verification.js`
+- `frontend/test/verification.test.jsx`
+- `frontend/vitest.config.js`
+- `render.yaml`

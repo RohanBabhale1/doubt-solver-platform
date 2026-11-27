@@ -67,6 +67,7 @@ const Navbar = () => {
           <div className="navbar-actions">
             {user ? (
               <>
+                {user.isAdmin && <Link to="/admin" className="btn btn-ghost btn-sm">Admin</Link>}
                 <NotificationBell />
                 <Link to={`/profile/${user.id}`} className="navbar-user">
                   <Avatar

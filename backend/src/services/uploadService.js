@@ -17,4 +17,24 @@ const storeImage = async (file) => {
     stream.end(file.buffer);
   });
 };
-module.exports = { storeImage };
+async function removeImage(url) {
+  if (!url) return;
+  if (url.startsWith('/uploads/')) {
+    const path = require('node:path');
+    const fs = require('node:fs/promises');
+    const root = path.resolve(__dirname, '../../uploads');
+    const target = path.resolve(root, url.slice('/uploads/'.length));
+    if (!target.startsWith(root + path.sep)) throw new Error('Invalid upload path');
+    await fs.unlink(target).catch(err => { if (err.code !== 'ENOENT') throw err; });
+    return;
+  }
+  const parsed = new URL(url);
+  const prefix = `/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
+  if (parsed.hostname !== 'res.cloudinary.com' || !parsed.pathname.startsWith(prefix)) throw new Error('Unsupported media location');
+  const publicId = decodeURIComponent(parsed.pathname.slice(prefix.length)).replace(/^v[0-9]+\//, '').replace(/\.[^/.]+$/, '');
+  if (!publicId.startsWith('doubtsolve/')) throw new Error('Unsupported media folder');
+  cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET, secure: true });
+  const result = await cloudinary.uploader.destroy(publicId, { invalidate: true, resource_type: 'image' });
+  if (!['ok', 'not found'].includes(result.result)) throw new Error('Media deletion failed');
+}
+module.exports = { storeImage, removeImage };

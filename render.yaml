@@ -31,6 +31,26 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: MAIL_MODE
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: DoubtSolve
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: EMAIL_VERIFICATION_REQUIRED
+        value: "true"
+      - key: EMAIL_VERIFICATION_EXPIRY_MINUTES
+        value: "30"
+      - key: EMAIL_RESEND_COOLDOWN_SECONDS
+        value: "60"
+      - key: EMAIL_DAILY_BUDGET
+        value: "280"
+      - key: ADMIN_EMAIL
+        value: babhale.rohan6@gmail.com
+      - key: TRUST_PROXY_HOPS
+        value: "1"
   - type: web
     name: doubt-solver-web
     runtime: static

@@ -2,6 +2,7 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const redis = require('./redis');
 const prisma = require('./db');
+const { canAuthenticate } = require('./verification');
 let io;
 
 const initSocket = (server) => {
@@ -16,8 +17,8 @@ const initSocket = (server) => {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       if (await redis.get(`blacklist:${token}`)) throw new Error('Revoked token');
-      const user = await prisma.user.findUnique({ where: { id: decoded.userId }, select: { id: true, name: true } });
-      if (!user) throw new Error('Unknown user');
+      const user = await prisma.user.findUnique({ where: { id: decoded.userId }, select: { id: true, name: true, emailVerified: true, isDemo: true } });
+      if (!canAuthenticate(user)) throw new Error('Unauthorized');
       socket.data.user = user;
       socket.data.token = token;
       socket.data.expiresAt = decoded.exp * 1000;
@@ -34,7 +35,8 @@ const initSocket = (server) => {
       // Check revocation on client events as well as during the handshake.
       socket.use(async (_packet, next) => {
         try {
-          if (Date.now() >= socket.data.expiresAt || await redis.get(`blacklist:${socket.data.token}`)) {
+          const currentUser = await prisma.user.findUnique({ where: { id: user.id } });
+          if (!canAuthenticate(currentUser) || Date.now() >= socket.data.expiresAt || await redis.get(`blacklist:${socket.data.token}`)) {
             socket.disconnect(true);
             return next(new Error('Unauthorized'));
           }
