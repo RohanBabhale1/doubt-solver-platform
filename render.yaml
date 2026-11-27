@@ -43,9 +43,9 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: VITE_API_URL
-        sync: false
+        value: https://doubt-solver-api-98mm.onrender.com/api
       - key: VITE_SOCKET_URL
-        sync: false
+        value: https://doubt-solver-api-98mm.onrender.com
     routes:
       - type: rewrite
         source: /*
