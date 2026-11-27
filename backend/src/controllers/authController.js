@@ -84,6 +84,10 @@ exports.logout = async (req, res, next) => {
     if (ttl > 0) {
       await redis.set(`blacklist:${token}`, '1', 'EX', ttl);
     }
+    const { getIO } = require('../config/socket');
+    for (const socket of getIO().sockets.sockets.values()) {
+      if (socket.data.token === token) socket.disconnect(true);
+    }
     res.json({ message: 'Logged out successfully' });
   } catch (err) {
     next(err);

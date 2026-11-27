@@ -1,12 +1,16 @@
 const kafka = require('../config/kafka');
 
-const producer = kafka.producer();
+const kafkaEnabled = process.env.KAFKA_ENABLED === 'true';
+const producer = kafkaEnabled ? kafka.producer() : null;
 
 const connectProducer = async () => {
-  await producer.connect();
+  if (producer) await producer.connect();
 };
 
 const publishEvent = async (topic, payload) => {
+  if (!kafkaEnabled) {
+    return require('../services/notificationService').processNotification(payload);
+  }
   try {
     await producer.send({
       topic,
@@ -23,7 +27,7 @@ const publishEvent = async (topic, payload) => {
 };
 
 const disconnectProducer = async () => {
-  await producer.disconnect();
+  if (producer) await producer.disconnect();
 };
 
 module.exports = { connectProducer, publishEvent, disconnectProducer };

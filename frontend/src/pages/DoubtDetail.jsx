@@ -1,3 +1,4 @@
+import { mediaUrl } from '../utils/media';
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { getDoubt, createReply, deleteDoubt } from "../services/api";
@@ -43,7 +44,10 @@ const DoubtDetail = () => {
   useEffect(() => {
     if (!socket) return;
 
-    socket.emit("join_doubt", { doubtId: id });
+    const joinRoom = () => socket.emit("join_doubt", { doubtId: id });
+    const reconnect = () => { joinRoom(); fetchDoubt(); };
+    socket.on("connect", reconnect);
+    if (socket.connected) joinRoom();
 
     socket.on("new_reply", (reply) => {
       setReplies((prev) => {
@@ -80,6 +84,7 @@ const DoubtDetail = () => {
     });
 
     return () => {
+      socket.off("connect", reconnect);
       socket.emit("leave_doubt", { doubtId: id });
       socket.off("new_reply");
       socket.off("user_typing");
@@ -88,7 +93,7 @@ const DoubtDetail = () => {
       socket.off("answer_accepted");
       socket.off("doubt_solved");
     };
-  }, [socket, id]);
+  }, [socket, id, fetchDoubt]);
 
   const handleReplySubmit = async (body) => {
     setReplyError("");
@@ -177,9 +182,7 @@ const DoubtDetail = () => {
             <img
               className="doubt-detail-image"
               src={
-                doubt.imageUrl.startsWith("http")
-                  ? doubt.imageUrl
-                  : `http://localhost:5000${doubt.imageUrl}`
+                mediaUrl(doubt.imageUrl)
               }
               alt="Doubt attachment"
             />

@@ -1,3 +1,4 @@
+import { mediaUrl } from '../../utils/media';
 import { getInitials, getAvatarColor } from '../../utils/helpers';
 
 const Avatar = ({ name = '', avatarUrl = null, size = 'md', className = '' }) => {
@@ -7,7 +8,7 @@ const Avatar = ({ name = '', avatarUrl = null, size = 'md', className = '' }) =>
   if (avatarUrl) {
     return (
       <img
-        src={avatarUrl.startsWith('http') ? avatarUrl : `http://localhost:5000${avatarUrl}`}
+        src={mediaUrl(avatarUrl)}
         alt={name}
         className={`avatar avatar-${size} ${className}`}
       />

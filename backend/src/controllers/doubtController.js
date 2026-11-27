@@ -1,3 +1,4 @@
+const { storeImage } = require('../services/uploadService');
 const prisma = require('../config/db');
 const redis = require('../config/redis');
 const { publishEvent } = require('../kafka/producer');
@@ -20,7 +21,7 @@ exports.createDoubt = async (req, res, next) => {
     const subject = await prisma.subject.findUnique({ where: { id: subjectId } });
     if (!subject) return res.status(400).json({ message: 'Invalid subject' });
 
-    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+    const imageUrl = await storeImage(req.file);
 
     const doubt = await prisma.doubt.create({
       data: { title: title.trim(), body: body.trim(), imageUrl, subjectId, authorId: req.user.userId },

@@ -1,3 +1,4 @@
+const { storeImage } = require('../services/uploadService');
 const prisma = require('../config/db');
 
 exports.getProfile = async (req, res, next) => {
@@ -38,7 +39,7 @@ exports.uploadAvatar = async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
 
-    const avatarUrl = `/uploads/${req.file.filename}`;
+    const avatarUrl = await storeImage(req.file);
     const updated = await prisma.user.update({
       where: { id: req.user.userId },
       data: { avatarUrl },

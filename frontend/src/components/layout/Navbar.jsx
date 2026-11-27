@@ -3,18 +3,16 @@ import { useAuth } from "../../hooks/useAuth";
 import { logout as apiLogout } from "../../services/api";
 import Avatar from "../common/Avatar";
 import NotificationBell from "../notification/NotificationBell";
-import { useState } from "react";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
       await apiLogout();
-    } catch (_) {}
+    } catch { /* Clear the local session even if the backend is unavailable. */ }
     logout();
     navigate("/");
   };

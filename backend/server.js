@@ -1,3 +1,4 @@
+require('dotenv').config();
 const http = require('http'); 
 const app = require('./src/app');
 const { initSocket } = require('./src/config/socket');
@@ -5,7 +6,6 @@ const { connectProducer } = require('./src/kafka/producer');
 const { startNotificationConsumer } = require('./src/kafka/consumers/notificationConsumer');
 const { startAnalyticsConsumer } = require('./src/kafka/consumers/analyticsConsumer');
 
-require('dotenv').config();
 
 const PORT = process.env.PORT || 5000;
 
@@ -42,7 +42,7 @@ const startServer = async () => {
     });
 
     // ✅ Start Kafka in background
-    startKafka();
+    if (process.env.KAFKA_ENABLED === 'true') startKafka();
 
   } catch (err) {
     console.error('[Server] Failed to start:', err.message);

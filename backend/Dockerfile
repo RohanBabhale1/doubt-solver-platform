@@ -1,5 +1,5 @@
 # ── Stage: Production image ───────────────────────────────────────────
-FROM node:18-alpine
+FROM node:22-alpine
 
 # Set working directory
 WORKDIR /app
@@ -10,7 +10,7 @@ RUN apk add --no-cache openssl
 COPY package*.json ./
 
 # Install production dependencies only
-RUN npm ci --only=production
+RUN npm ci --include=dev
 
 # Copy all source files
 COPY . .

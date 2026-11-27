@@ -1,3 +1,4 @@
+const { withNotification } = require('../services/notificationService');
 const prisma = require('../config/db');
 const redis = require('../config/redis');
 const { publishEvent } = require('../kafka/producer');
@@ -37,10 +38,16 @@ exports.createReply = async (req, res, next) => {
     });
     if (!doubt) return res.status(404).json({ message: 'Doubt not found' });
 
-    const reply = await prisma.reply.create({
-      data: { body: body.trim(), doubtId, authorId: req.user.userId },
-      include: REPLY_INCLUDE
-    });
+    const { result: reply, payload } = await withNotification(
+      (tx) => tx.reply.create({
+        data: { body: body.trim(), doubtId, authorId: req.user.userId }, include: REPLY_INCLUDE
+      }),
+      (created) => ({ event: 'reply-added', timestamp: new Date().toISOString(), data: {
+        replyId: created.id, doubtId, doubtAuthorId: doubt.authorId,
+        replyAuthorId: req.user.userId, replyAuthorName: created.author.name
+      } })
+    );
+    if (process.env.KAFKA_ENABLED === 'true') await publishEvent('reply-events', payload);
 
     await redis.del(`doubt:${doubtId}`);
 
@@ -48,23 +55,6 @@ exports.createReply = async (req, res, next) => {
       const io = getIO();
       io.to(`doubt:${doubtId}`).emit('new_reply', reply);
     } catch (_) {}
-
-    const author = await prisma.user.findUnique({
-      where: { id: req.user.userId },
-      select: { name: true }
-    });
-
-    await publishEvent('reply-events', {
-      event: 'reply-added',
-      timestamp: new Date().toISOString(),
-      data: {
-        replyId: reply.id,
-        doubtId,
-        doubtAuthorId: doubt.authorId,
-        replyAuthorId: req.user.userId,
-        replyAuthorName: author?.name || 'Someone'
-      }
-    });
 
     res.status(201).json(reply);
   } catch (err) {
@@ -131,22 +121,15 @@ exports.acceptReply = async (req, res, next) => {
       return res.status(403).json({ message: 'Only the doubt author can accept an answer' });
     }
 
-    await prisma.$transaction([
-      prisma.reply.updateMany({
-        where: { doubtId: reply.doubtId, isAccepted: true },
-        data: { isAccepted: false }
-      }),
-      prisma.reply.update({
-        where: { id: replyId },
-        data: { isAccepted: true }
-      }),
-      prisma.doubt.update({
-        where: { id: reply.doubtId },
-        data: { isSolved: true }
-      })
-    ]);
-
-    const updated = await prisma.reply.findUnique({ where: { id: replyId }, include: REPLY_INCLUDE });
+    const { result: updated, payload } = await withNotification(async (tx) => {
+      await tx.reply.updateMany({ where: { doubtId: reply.doubtId, isAccepted: true }, data: { isAccepted: false } });
+      const updated = await tx.reply.update({ where: { id: replyId }, data: { isAccepted: true }, include: REPLY_INCLUDE });
+      await tx.doubt.update({ where: { id: reply.doubtId }, data: { isSolved: true } });
+      return updated;
+    }, () => ({ event: 'answer-accepted', timestamp: new Date().toISOString(), data: {
+      replyId, doubtId: reply.doubtId, replyAuthorId: reply.authorId, replyAuthorName: reply.author.name
+    } }));
+    if (process.env.KAFKA_ENABLED === 'true') await publishEvent('reply-events', payload);
 
     await redis.del(`doubt:${reply.doubtId}`);
 
@@ -155,17 +138,6 @@ exports.acceptReply = async (req, res, next) => {
       io.to(`doubt:${reply.doubtId}`).emit('answer_accepted', { replyId, doubtId: reply.doubtId });
       io.to(`doubt:${reply.doubtId}`).emit('doubt_solved', { doubtId: reply.doubtId });
     } catch (_) {}
-
-    await publishEvent('reply-events', {
-      event: 'answer-accepted',
-      timestamp: new Date().toISOString(),
-      data: {
-        replyId,
-        doubtId: reply.doubtId,
-        replyAuthorId: reply.authorId,
-        replyAuthorName: reply.author.name
-      }
-    });
 
     res.json(updated);
   } catch (err) {

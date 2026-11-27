@@ -1,3 +1,4 @@
+import { mediaUrl } from '../../utils/media';
 import { useNavigate } from "react-router-dom";
 import Avatar from "../common/Avatar";
 import { formatRelativeTime } from "../../utils/helpers";
@@ -28,9 +29,7 @@ const DoubtCard = ({ doubt }) => {
         {doubt.imageUrl ? (
           <img
             src={
-              doubt.imageUrl.startsWith("http")
-                ? doubt.imageUrl
-                : `http://localhost:5000${doubt.imageUrl}`
+              mediaUrl(doubt.imageUrl)
             }
             alt={doubt.title}
           />

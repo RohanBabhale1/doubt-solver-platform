@@ -1,47 +1,25 @@
-import { createContext, useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from '../hooks/useAuth';
 
-export const SocketContext = createContext(null);
-
+import { SocketContext } from './SocketContextValue';
 export const SocketProvider = ({ children }) => {
-  const socketRef = useRef(null);
   const { user } = useAuth();
+  const [socket] = useState(() => io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000', {
+    autoConnect: false,
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 10000,
+    timeout: 60000,
+    auth: (callback) => callback({ token: localStorage.getItem('token') }),
+  }));
 
   useEffect(() => {
-    const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+    socket.connect();
+    return () => { socket.disconnect(); };
+  }, [socket, user?.id]);
 
-    socketRef.current = io(SOCKET_URL, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000
-    });
-
-    socketRef.current.on('connect', () => {
-      console.log('[Socket] Connected:', socketRef.current.id);
-    });
-
-    socketRef.current.on('disconnect', () => {
-      console.log('[Socket] Disconnected');
-    });
-
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (user && socketRef.current) {
-      socketRef.current.emit('mark_online', { userId: user.id });
-    }
-  }, [user]);
-
-  return (
-    <SocketContext.Provider value={socketRef.current}>
-      {children}
-    </SocketContext.Provider>
-  );
+  return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
 };

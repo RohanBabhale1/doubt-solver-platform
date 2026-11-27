@@ -1,82 +1,68 @@
 const { Server } = require('socket.io');
+const jwt = require('jsonwebtoken');
 const redis = require('./redis');
-
+const prisma = require('./db');
 let io;
 
 const initSocket = (server) => {
   io = new Server(server, {
-    cors: {
-      origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-      methods: ['GET', 'POST'],
-      credentials: true
-    },
+    cors: { origin: process.env.FRONTEND_URL || 'http://localhost:3000', methods: ['GET', 'POST'], credentials: true },
     transports: ['websocket', 'polling']
   });
-
+  io.use(async (socket, next) => {
+    const token = socket.handshake.auth?.token;
+    // Guests can watch public doubts but never join personal rooms or send typing events.
+    if (!token) return next();
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      if (await redis.get(`blacklist:${token}`)) throw new Error('Revoked token');
+      const user = await prisma.user.findUnique({ where: { id: decoded.userId }, select: { id: true, name: true } });
+      if (!user) throw new Error('Unknown user');
+      socket.data.user = user;
+      socket.data.token = token;
+      socket.data.expiresAt = decoded.exp * 1000;
+      next();
+    } catch (_) { next(new Error('Unauthorized')); }
+  });
   io.on('connection', (socket) => {
-    console.log(`[Socket] Client connected: ${socket.id}`);
-
-    socket.on('mark_online', async ({ userId }) => {
-      try {
-        await redis.sadd('online:users', userId);
-        await redis.set(`socket:${userId}`, socket.id, 'EX', 86400);
-        socket.data.userId = userId;
-        // Join personal notification room
-        socket.join(`user:${userId}`);
-      } catch (err) {
-        console.error('[Socket] mark_online error:', err.message);
-      }
-    });
-
-    socket.on('mark_offline', async ({ userId }) => {
-      try {
-        await redis.srem('online:users', userId);
-        await redis.del(`socket:${userId}`);
-      } catch (err) {
-        console.error('[Socket] mark_offline error:', err.message);
-      }
-    });
-
-    socket.on('join_doubt', ({ doubtId }) => {
-      socket.join(`doubt:${doubtId}`);
-      console.log(`[Socket] ${socket.id} joined doubt:${doubtId}`);
-    });
-
-    socket.on('leave_doubt', ({ doubtId }) => {
-      socket.leave(`doubt:${doubtId}`);
-    });
-
-    socket.on('typing_start', ({ doubtId, userId, userName }) => {
-      socket.to(`doubt:${doubtId}`).emit('user_typing', { userId, userName });
-    });
-
-    socket.on('typing_stop', ({ doubtId, userId }) => {
-      socket.to(`doubt:${doubtId}`).emit('user_stopped_typing', { userId });
-    });
-
-    socket.on('disconnect', async () => {
-      const userId = socket.data.userId;
-      if (userId) {
+    const user = socket.data.user;
+    let expiryTimer;
+    if (user) {
+      socket.join(`user:${user.id}`);
+      redis.sadd('online:users', user.id).catch((err) => console.error('[Socket] Presence:', err.message));
+      expiryTimer = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expiresAt - Date.now()));
+      // Check revocation on client events as well as during the handshake.
+      socket.use(async (_packet, next) => {
         try {
-          await redis.srem('online:users', userId);
-          const storedSocketId = await redis.get(`socket:${userId}`);
-          if (storedSocketId === socket.id) {
-            await redis.del(`socket:${userId}`);
+          if (Date.now() >= socket.data.expiresAt || await redis.get(`blacklist:${socket.data.token}`)) {
+            socket.disconnect(true);
+            return next(new Error('Unauthorized'));
           }
-        } catch (err) {
-          console.error('[Socket] disconnect cleanup error:', err.message);
-        }
+          next();
+        } catch (_) { socket.disconnect(true); next(new Error('Unauthorized')); }
+      });
+    }
+    const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
+    socket.on('join_doubt', ({ doubtId } = {}) => { if (validId(doubtId)) socket.join(`doubt:${doubtId}`); });
+    socket.on('leave_doubt', ({ doubtId } = {}) => { if (validId(doubtId)) socket.leave(`doubt:${doubtId}`); });
+    socket.on('typing_start', ({ doubtId } = {}) => {
+      if (user && validId(doubtId) && socket.rooms.has(`doubt:${doubtId}`)) {
+        socket.to(`doubt:${doubtId}`).emit('user_typing', { userId: user.id, userName: user.name });
       }
-      console.log(`[Socket] Client disconnected: ${socket.id}`);
+    });
+    socket.on('typing_stop', ({ doubtId } = {}) => {
+      if (user && validId(doubtId) && socket.rooms.has(`doubt:${doubtId}`)) {
+        socket.to(`doubt:${doubtId}`).emit('user_stopped_typing', { userId: user.id });
+      }
+    });
+    socket.on('disconnect', () => {
+      clearTimeout(expiryTimer);
+      if (user && !io.sockets.adapter.rooms.has(`user:${user.id}`)) {
+        redis.srem('online:users', user.id).catch((err) => console.error('[Socket] Presence cleanup:', err.message));
+      }
     });
   });
-
   return io;
 };
-
-const getIO = () => {
-  if (!io) throw new Error('Socket.io not initialized');
-  return io;
-};
-
+const getIO = () => { if (!io) throw new Error('Socket.io not initialized'); return io; };
 module.exports = { initSocket, getIO };

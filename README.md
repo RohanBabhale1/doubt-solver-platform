@@ -305,3 +305,56 @@ docker compose down -v
 ---
 
 *Stack: Node.js · Express · Socket.io · PostgreSQL · Prisma · Redis · Kafka · Docker · React*
+
+## Free hosting configuration
+
+The backend supports a single-instance deployment without Kafka. Set `KAFKA_ENABLED=false`
+(the default). Replies, upvotes and accepted answers create their notifications in the same
+PostgreSQL transaction, then deliver them over authenticated Socket.IO rooms. Set
+`KAFKA_ENABLED=true` to retain Kafka; Docker Compose explicitly uses that mode.
+
+Create Neon PostgreSQL, Upstash Redis and Cloudinary accounts before deploying. Cloud
+credentials belong only in backend environment settings; never commit `.env` files.
+
+### Render backend (Node web service)
+
+- Root directory: `backend`
+- Build: `npm ci --include=dev && npx prisma generate`
+- Start: `npm run start:deploy`
+- Health path: `/api/health` (process liveness, not dependency readiness)
+- Node: latest Node 22 patch (`NODE_VERSION=22`)
+- Set `NODE_ENV=production`, `KAFKA_ENABLED=false`, `UPLOAD_PROVIDER=cloudinary`.
+- Set `DATABASE_URL` to the Neon pooled URL with SSL parameters.
+- Set `DIRECT_URL` to the Neon direct URL with SSL parameters. The migration wrapper
+  uses this connection, falling back to `DATABASE_URL` for local environments.
+- Set `REDIS_URL` to the Upstash `rediss://` connection URL (not the REST URL).
+- Set `JWT_SECRET` to a long random secret and `FRONTEND_URL` to the exact frontend HTTPS origin.
+- Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+- Render supplies `PORT`.
+
+After migrations, run `npm run seed:subjects` once against the cloud database from a local
+terminal. This seed is repeatable and adds no demo users. `npm run prisma:seed` is the
+original demo seed and must not be used for production initialization.
+
+### Render frontend (static site)
+
+- Root directory: `frontend`; build: `npm ci && npm run build`; publish: `dist`.
+- Set `NODE_VERSION=22`.
+- Set `VITE_API_URL=https://YOUR-BACKEND.onrender.com/api`.
+- Set `VITE_SOCKET_URL=https://YOUR-BACKEND.onrender.com`.
+- Add rewrite `/*` to `/index.html` for React Router.
+- Rebuild after changing Vite environment variables.
+
+Free backends can sleep. The client retries socket connections and rejoins doubt rooms.
+Images uploaded with the cloud provider use persistent HTTPS URLs. Existing local files
+are not migrated automatically: upload those to Cloudinary and update their database URLs.
+For local development use `UPLOAD_PROVIDER=local` and the existing PostgreSQL/Redis services.
+Use a single backend instance; multi-instance presence and socket delivery need a shared adapter.
+
+### Verification
+
+Run `npm test` in `backend`, and `npm run build` in `frontend`. Backend tests isolate external
+services and exercise real local Socket.IO connections; they do not contact cloud accounts.
+Before launch, test two-user replies, voting, acceptance, notifications, logout, image uploads,
+a direct frontend route refresh, and reconnecting after a backend restart. Keep all services
+within their free quotas. Deployment does not copy the localhost database or existing images.

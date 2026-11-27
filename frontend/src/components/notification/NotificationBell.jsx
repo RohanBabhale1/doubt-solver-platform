@@ -15,13 +15,13 @@ const NotificationBell = () => {
     try {
       const res = await getUnreadCount();
       setCount(res.data.count);
-    } catch (_) {}
+    } catch { /* Keep the last known count until the next successful refresh. */ }
   }, [user]);
 
   useEffect(() => {
-    fetchCount();
+    const initial = setTimeout(fetchCount, 0);
     const interval = setInterval(fetchCount, 30000);
-    return () => clearInterval(interval);
+    return () => { clearTimeout(initial); clearInterval(interval); };
   }, [fetchCount]);
 
   useEffect(() => {
@@ -31,9 +31,10 @@ const NotificationBell = () => {
       setCount((prev) => prev + 1);
     };
 
+    socket.on("connect", fetchCount);
     socket.on("notification", handleNotification);
-    return () => socket.off("notification", handleNotification);
-  }, [socket]);
+    return () => { socket.off("connect", fetchCount); socket.off("notification", handleNotification); };
+  }, [socket, fetchCount]);
 
   return (
     <button

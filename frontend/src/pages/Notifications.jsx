@@ -30,7 +30,8 @@ const Notifications = () => {
     try {
       const res = await getNotifications();
       setNotifications(res.data.notifications || []);
-    } catch (_) {
+    } catch {
+      // Keep the last loaded notifications on temporary network failures.
     } finally {
       setLoading(false);
     }
@@ -44,8 +45,9 @@ const Notifications = () => {
     if (!socket) return;
     const handle = (notif) => setNotifications((prev) => [notif, ...prev]);
     socket.on("notification", handle);
-    return () => socket.off("notification", handle);
-  }, [socket]);
+    socket.on("connect", fetch);
+    return () => { socket.off("notification", handle); socket.off("connect", fetch); };
+  }, [socket, fetch]);
 
   const handleMarkRead = async (id) => {
     try {
@@ -53,14 +55,14 @@ const Notifications = () => {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
       );
-    } catch (_) {}
+    } catch { /* Leave existing notifications visible so the action can be retried. */ }
   };
 
   const handleMarkAll = async () => {
     try {
       await markAllRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    } catch (_) {}
+    } catch { /* Leave existing notifications visible so the action can be retried. */ }
   };
 
   const handleDelete = async (id, e) => {
@@ -68,7 +70,7 @@ const Notifications = () => {
     try {
       await deleteNotification(id);
       setNotifications((prev) => prev.filter((n) => n.id !== id));
-    } catch (_) {}
+    } catch { /* Leave existing notifications visible so the action can be retried. */ }
   };
 
   const handleClick = (notif) => {
