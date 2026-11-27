@@ -1,12 +1,9 @@
 # DoubtSolve
 
-For architecture explanations, technical Q&A and HR preparation, see [Info.md](Info.md).
-
 An academic Q&A website with image attachments, live replies, votes, accepted answers,
 notifications, subject filtering, search and student profiles.
 
 - Website: https://doubt-solver-web.onrender.com
-- API: https://doubt-solver-api-98mm.onrender.com
 
 ## Architecture
 
