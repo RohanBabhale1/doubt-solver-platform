@@ -10,9 +10,10 @@ const ReplyCard = ({
   onAccepted,
   onDeleted,
   onVoted,
+  onReply,
 }) => {
   const { user } = useAuth();
-  const [voteCount, setVoteCount] = useState(reply.voteCount);
+  const voteCount = reply.voteCount;
   const [voted, setVoted] = useState(
     reply.votes?.some((v) => v.userId === user?.id),
   );
@@ -23,7 +24,6 @@ const ReplyCard = ({
     setLoading(true);
     try {
       const res = await toggleVote(reply.id);
-      setVoteCount(res.data.voteCount);
       setVoted(res.data.voted);
       if (onVoted) onVoted(reply.id, res.data.voteCount);
     } catch (err) {
@@ -80,6 +80,7 @@ const ReplyCard = ({
       <div className="reply-body">{reply.body}</div>
 
       <div className="reply-actions">
+        {onReply && <button type="button" className="thread-reply-btn" disabled={!user} title={user ? 'Reply to this answer' : 'Sign in to reply'} onClick={onReply}>Reply</button>}
         <button
           className={`vote-btn ${voted ? "voted" : ""}`}
           onClick={handleVote}

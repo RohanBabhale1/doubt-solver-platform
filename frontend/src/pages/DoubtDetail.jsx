@@ -4,7 +4,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { getDoubt, createReply, deleteDoubt, removeUpload } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useSocket } from "../hooks/useSocket";
-import ReplyCard from "../components/reply/ReplyCard";
+import ReplyThread from "../components/reply/ReplyThread";
+import { buildReplyThreads } from "../utils/replyThreads";
 import ReplyForm from "../components/reply/ReplyForm";
 import TypingIndicator from "../components/reply/TypingIndicator";
 import Avatar from "../components/common/Avatar";
@@ -22,7 +23,6 @@ const DoubtDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [typingUser, setTypingUser] = useState("");
-  const [replyError, setReplyError] = useState("");
 
   const fetchDoubt = useCallback(async () => {
     try {
@@ -97,14 +97,11 @@ const DoubtDetail = () => {
     };
   }, [socket, id, fetchDoubt]);
 
-  const handleReplySubmit = async (body) => {
-    setReplyError("");
-    if (!user) return navigate("/login");
-    try {
-      await createReply(id, { body });
-    } catch (err) {
-      setReplyError(err?.response?.data?.message || "Failed to post reply");
-    }
+  const handleReplySubmit = async (body, parentReplyId = null) => {
+    if (!user) { navigate('/login'); throw new Error('Sign in to reply'); }
+    const { data: reply } = await createReply(id, { body, parentReplyId });
+    // Show the committed reply immediately, even while the socket is reconnecting.
+    setReplies(previous => previous.some(item => item.id === reply.id) ? previous : [...previous, reply]);
   };
 
   const handleAccepted = (replyId) => {
@@ -157,9 +154,7 @@ const DoubtDetail = () => {
       </div>
     );
 
-  const acceptedReplies = replies.filter((r) => r.isAccepted);
-  const otherReplies = replies.filter((r) => !r.isAccepted);
-  const sortedReplies = [...acceptedReplies, ...otherReplies];
+  const replyThreads = buildReplyThreads(replies);
 
   return (
     <div className="doubt-detail-page">
@@ -234,17 +229,19 @@ const DoubtDetail = () => {
 
           <TypingIndicator userName={typingUser} />
 
-          {sortedReplies.length === 0 ? (
+          {replyThreads.length === 0 ? (
             <div className="empty-state" style={{ padding: "40px 0" }}>
               <div className="empty-state-icon">🤫</div>
               <h3>No replies yet</h3>
               <p>Be the first to answer this doubt!</p>
             </div>
           ) : (
-            sortedReplies.map((reply) => (
-              <ReplyCard
+            replyThreads.map((reply) => (
+              <ReplyThread
                 key={reply.id}
                 reply={reply}
+                doubtId={id}
+                onSubmit={handleReplySubmit}
                 doubtAuthorId={doubt.authorId}
                 onAccepted={handleAccepted}
                 onDeleted={handleDeleted}
@@ -257,7 +254,6 @@ const DoubtDetail = () => {
         {/* Reply Form */}
         <div className="reply-form-section">
           <h3>✍️ Post Your Answer</h3>
-          {replyError && <div className="alert alert-error">{replyError}</div>}
           {user ? (
             <ReplyForm doubtId={id} onSubmit={handleReplySubmit} />
           ) : (

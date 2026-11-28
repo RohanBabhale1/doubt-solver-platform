@@ -1462,3 +1462,21 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* Threaded answers: keep indentation shallow so mobile replies stay readable. */
+.reply-thread { min-width: 0; }
+.reply-thread + .reply-thread { margin-top: 16px; }
+.reply-thread .reply-card { overflow-wrap: anywhere; }
+.reply-thread .reply-header, .reply-thread .reply-actions { flex-wrap: wrap; gap: 12px; }
+.thread-children { border-left: 2px solid var(--border); margin: 8px 0 8px 18px; padding-left: 20px; }
+.thread-children-flat { margin-left: 0; padding-left: 8px; }
+.thread-toggle, .thread-reply-btn { background: none; border: 0; color: var(--primary-dark); padding: 8px; font-weight: 600; font-size: 13px; }
+.thread-reply-btn:disabled { color: var(--text-light); cursor: default; }
+.thread-composer { margin: 12px 0; padding: 16px; background: var(--bg); border-radius: var(--radius); }
+.thread-composer > p { margin-bottom: 8px; font-size: 13px; }
+.thread-toggle:focus-visible, .thread-reply-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .thread-children { margin-left: 6px; padding-left: 10px; }
+  .thread-children-flat { margin-left: 0; padding-left: 4px; }
+  .thread-composer { padding: 10px; }
+}

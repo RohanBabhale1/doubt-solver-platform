@@ -1,3 +1,4 @@
+const { validateParent } = require('../services/replyThreadService');
 const { recordView } = require('../services/viewService');
 const { withNotification } = require('../services/notificationService');
 const prisma = require('../config/db');
@@ -26,10 +27,10 @@ exports.getReplies = async (req, res, next) => {
 exports.createReply = async (req, res, next) => {
   try {
     const { id: doubtId } = req.params;
-    const { body } = req.body;
+    const { body, parentReplyId } = req.body;
 
-    if (!body || body.trim().length === 0) {
-      return res.status(400).json({ message: 'Reply body is required' });
+    if (typeof body !== 'string' || !body.trim() || body.length > 20000) {
+      return res.status(400).json({ message: 'Reply must contain 1 to 20,000 characters' });
     }
 
     const doubt = await prisma.doubt.findUnique({
@@ -38,18 +39,21 @@ exports.createReply = async (req, res, next) => {
     });
     if (!doubt) return res.status(404).json({ message: 'Doubt not found' });
 
+    let parent = null;
     const { result: reply } = await withNotification(
       async (tx) => {
+        parent = await validateParent(tx, parentReplyId, doubtId);
         await recordView(doubtId, `user:${req.user.userId}`, tx);
-        return tx.reply.create({ data: { body: body.trim(), doubtId, authorId: req.user.userId }, include: REPLY_INCLUDE });
+        return tx.reply.create({ data: { body: body.trim(), doubtId, parentReplyId: parent?.id || null, authorId: req.user.userId }, include: REPLY_INCLUDE });
       },
-      (created) => ({ event: 'reply-added', timestamp: new Date().toISOString(), data: {
-        replyId: created.id, doubtId, doubtAuthorId: doubt.authorId,
+      (created) => ({ event: parent ? 'reply-to-reply-added' : 'reply-added', timestamp: new Date().toISOString(), data: {
+        replyId: created.id, doubtId, parentAuthorId: parent?.authorId, doubtAuthorId: doubt.authorId,
         replyAuthorId: req.user.userId, replyAuthorName: created.author.name
       } })
     );
 
-    await redis.del(`doubt:${doubtId}`);
+    // A committed reply must not appear to fail if the cache is unavailable.
+    await redis.del(`doubt:${doubtId}`, 'doubts:popular').catch(() => console.warn('[Reply] Cache invalidation pending TTL'));
 
     try {
       const io = getIO();

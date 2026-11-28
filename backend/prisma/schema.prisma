@@ -80,7 +80,11 @@ model Reply {
   author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
   authorId String
   votes    Vote[]
+  parentReplyId String?
+  parentReply Reply? @relation("ReplyThread", fields: [parentReplyId], references: [id], onDelete: SetNull)
+  children Reply[] @relation("ReplyThread")
 
+  @@index([parentReplyId])
   @@index([doubtId])
   @@map("replies")
 }

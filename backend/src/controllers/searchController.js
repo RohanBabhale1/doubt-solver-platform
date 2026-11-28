@@ -49,7 +49,7 @@ exports.searchSubjects = async (req, res, next) => {
       where: q ? { name: { contains: q, mode: 'insensitive' } } : {},
       include: { _count: { select: { doubts: true } } }
     });
-    res.json(subjects);
+    res.json(subjects.sort((a, b) => Number(a.name === 'Others') - Number(b.name === 'Others') || a.name.localeCompare(b.name)));
   } catch (err) {
     next(err);
   }

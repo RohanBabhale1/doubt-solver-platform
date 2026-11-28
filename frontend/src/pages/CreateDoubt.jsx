@@ -80,7 +80,7 @@ const CreateDoubt = () => {
             <option value="">— Select a subject —</option>
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.iconEmoji} {s.name}
+                {s.name}
               </option>
             ))}
           </select>

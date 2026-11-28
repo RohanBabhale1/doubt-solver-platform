@@ -9,8 +9,8 @@ async function main() {
     { name: 'Computer Science', iconEmoji: '💻', colorHex: '#7B68EE' },
     { name: 'Biology', iconEmoji: '🧬', colorHex: '#FF6B6B' },
     { name: 'History', iconEmoji: '📜', colorHex: '#FF8C42' },
-    { name: 'Literature', iconEmoji: '📖', colorHex: '#E91E8C' },
-    { name: 'Economics', iconEmoji: '📊', colorHex: '#00BCD4' }
+    { name: 'Economics', iconEmoji: '📊', colorHex: '#00BCD4' },
+    { name: 'Others', iconEmoji: '📖', colorHex: '#E91E8C' }
   ];
 
   for (const sub of subjects) {

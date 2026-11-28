@@ -1,6 +1,10 @@
 const prisma = require('../config/db');
 
 const notificationData = ({ event, data }) => {
+  if (event === 'reply-to-reply-added' && data.parentAuthorId !== data.replyAuthorId) {
+    return { userId: data.parentAuthorId, type: 'REPLY_RECEIVED',
+      message: `${data.replyAuthorName} replied to your answer`, referenceId: data.doubtId, referenceType: 'doubt' };
+  }
   if (event === 'reply-added' && data.doubtAuthorId !== data.replyAuthorId) {
     return { userId: data.doubtAuthorId, type: 'REPLY_RECEIVED',
       message: `${data.replyAuthorName} replied to your doubt`, referenceId: data.doubtId, referenceType: 'doubt' };

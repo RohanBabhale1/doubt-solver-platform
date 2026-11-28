@@ -7,9 +7,11 @@ import {
 } from "../services/api";
 import DoubtCard from "../components/doubt/DoubtCard";
 import Spinner from "../components/common/Spinner";
+import { useAuth } from "../hooks/useAuth";
 import { useSocket } from "../hooks/useSocket";
 
 const Home = () => {
+  const { user, loading: authLoading } = useAuth();
   const [subjects, setSubjects] = useState([]);
   const [recentDoubts, setRecentDoubts] = useState([]);
   const [stats, setStats] = useState({ doubts: 0, replies: 0, users: 0 });
@@ -70,9 +72,9 @@ const Home = () => {
               <Link to="/doubts" className="btn btn-primary btn-lg">
                 Browse Doubts
               </Link>
-              <Link to="/register" className="btn btn-outline btn-lg">
+              {!authLoading && !user && <Link to="/register" className="btn btn-outline btn-lg">
                 Join Free
-              </Link>
+              </Link>}
             </div>
             <div className="hero-stats">
               <div className="hero-stat">

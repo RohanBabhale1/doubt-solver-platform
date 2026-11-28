@@ -6,7 +6,7 @@ exports.getSubjects = async (req, res, next) => {
       include: { _count: { select: { doubts: true } } },
       orderBy: { name: 'asc' }
     });
-    res.json(subjects);
+    res.json(subjects.sort((a, b) => Number(a.name === 'Others') - Number(b.name === 'Others') || a.name.localeCompare(b.name)));
   } catch (err) {
     next(err);
   }

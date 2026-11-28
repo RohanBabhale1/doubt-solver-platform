@@ -10,7 +10,7 @@ DoubtSolve is a full-stack academic question-and-answer platform where students 
 - Email verification link and dedicated check-email and verification screens.
 - Admin verification and protected administration dashboard for moderation.
 - Create, browse, search and filter doubts by subject.
-- Post replies, vote and mark accepted answers.
+- Post threaded replies to specific answers, vote and mark accepted answers.
 - Image attachments and user profiles.
 - Real-time notifications and typing indicators using Socket.IO.
 - Unique doubt-view tracking.
@@ -67,6 +67,62 @@ doubt-solver-platform/
 ├── README.md
 └── Info.md
 ```
+
+## Threaded answers and subject updates
+
+- Signed-in users no longer see the Home page's **Join Free** button. It also stays
+  hidden while an existing session is being restored.
+- The new-doubt subject picker shows plain subject names without emoji prefixes.
+- **Others** replaces **Literature** and appears last in subject lists and search results.
+  Existing Literature doubts are preserved and assigned to Others by migration.
+- Each answer has a **Reply** action that opens a composer directly underneath it.
+  Replies appear beneath their parent with connecting lines and collapsible threads.
+  Users can reply to follow-up answers, up to eight nested levels. Indentation is capped
+  visually to keep long discussions usable on narrow screens.
+- Top-level answers retain accepted-answer/vote sorting; children are chronological.
+  Votes, acceptance, author deletion and admin moderation remain available.
+- A response to an answer notifies that answer's author. A top-level answer notifies
+  the doubt author. Self-replies do not send notifications to the same user.
+- New replies appear after the API confirms them and also arrive via Socket.IO. Failed
+  submissions preserve the draft and display an inline error so the user can retry.
+- Deleting an answer preserves its child replies, which become top-level answers.
+  Deleting a user similarly preserves other users' replies to that user's removed answers.
+  Deleting an entire doubt still removes the complete discussion.
+
+The existing reply creation endpoint accepts an optional parent ID:
+
+```http
+POST /api/doubts/:doubtId/replies
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "body": "Can you explain this step?", "parentReplyId": "<answer-id>" }
+```
+
+Omit `parentReplyId` or send `null` for a top-level answer. The server rejects missing,
+malformed or cross-doubt parent IDs, and excessive nesting. Replies must contain 1 to
+20,000 characters. API reply collections remain flat and include `parentReplyId`; the
+frontend builds the tree and merges live events by reply ID to avoid duplicates.
+
+### Deploying these updates
+
+Migration `20261128090000_threaded_replies_and_others` adds the nullable parent relation
+and index, then renames/merges Literature into Others while preserving all doubts.
+Existing replies remain top-level answers. No database reset or reseeding is needed.
+The existing Render `npm run start:deploy` command applies this migration automatically.
+Deploy both frontend and backend from the updated `main` branch; the backend build
+regenerates Prisma Client. Existing environment variables stay the same.
+
+Tests in `backend/test/reply-threads.test.js` cover root/nested creation, parent validation,
+thread depth, notification recipients and cache outages. Tests in
+`frontend/test/reply-threads.test.jsx` cover tree construction, targeted submissions,
+collapse/expand, ordering and preservation of failed drafts. These complement the existing
+authentication, moderation and deployment tests. Database operations use test doubles;
+they are not a production load test or full browser end-to-end coverage.
+
+Validation for the 28 November 2026 update: **31 backend tests and 21 frontend tests
+passed**. Prisma validation and client generation, frontend lint, and the production
+build also completed successfully.
 
 ## Local development
 
@@ -136,3 +192,10 @@ The repository includes `render.yaml`, separate frontend and backend Dockerfiles
 ## Testing
 
 Run `npm run` in each application directory to inspect the available scripts, then run the configured test command (typically `npm test`). The repository includes tests for email verification, verification configuration, moderation, deployment and unique views, plus frontend verification tests.
+
+Files added for threaded conversations: `backend/src/services/replyThreadService.js`,
+`backend/test/reply-threads.test.js`, `frontend/src/utils/replyThreads.js`,
+`frontend/src/components/reply/ReplyThread.jsx`, and `frontend/test/reply-threads.test.jsx`.
+Related updates are in the Prisma schema and subject seed; reply, subject and search
+controllers; notification service; Home, CreateDoubt and DoubtDetail pages; ReplyCard,
+ReplyForm and component styles.
