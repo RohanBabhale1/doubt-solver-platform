@@ -1,3 +1,4 @@
+import { GraduationCap, Hourglass, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login as apiLogin } from "../services/api";
@@ -34,14 +35,14 @@ const Login = () => {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-card-header">
-          <div className="auth-card-icon">🎓</div>
+          <div className="auth-card-icon"><GraduationCap /></div>
           <h1 className="auth-card-title">Welcome Back</h1>
           <p className="auth-card-subtitle">
             Sign in to your DoubtSolve account
           </p>
         </div>
 
-        {error && <div className="alert alert-error">⚠️ {error}</div>}
+        {error && <div className="alert alert-error"><TriangleAlert /> {error}</div>}
 
         <div className="form-group">
           <label className="form-label">Email Address</label>
@@ -73,7 +74,7 @@ const Login = () => {
           onClick={handleSubmit}
           disabled={loading}
         >
-          {loading ? "⏳ Signing in..." : "→ Sign In"}
+          {loading ? <><Hourglass /> Signing in...</> : "→ Sign In"}
         </button>
 
         <div className="auth-footer">

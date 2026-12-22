@@ -1,3 +1,4 @@
+import { CalendarDays, CircleCheck, ClipboardList, MessageCircle, Pencil, Save, ThumbsUp } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
@@ -136,7 +137,7 @@ const Profile = () => {
                   onClick={handleSaveProfile}
                   disabled={editLoading}
                 >
-                  {editLoading ? "Saving..." : "💾 Save"}
+                  {editLoading ? "Saving..." : <><Save /> Save</>}
                 </button>
                 <button
                   className="btn btn-ghost btn-sm"
@@ -163,13 +164,13 @@ const Profile = () => {
                     className="btn btn-ghost btn-sm"
                     onClick={() => setEditing(true)}
                   >
-                    ✏️ Edit Profile
+                    <Pencil /> Edit Profile
                   </button>
                 )}
               </div>
               {profile.bio && <p className="profile-info-bio">{profile.bio}</p>}
               <p style={{ fontSize: 13, color: "var(--text-light)" }}>
-                📅 Joined {formatDate(profile.createdAt)}
+                <CalendarDays /> Joined {formatDate(profile.createdAt)}
               </p>
 
               <div className="profile-stats" style={{ marginTop: 16 }}>
@@ -196,13 +197,13 @@ const Profile = () => {
           className={`tab-btn ${activeTab === "doubts" ? "active" : ""}`}
           onClick={() => setActiveTab("doubts")}
         >
-          📋 Doubts ({doubts.length})
+          <ClipboardList /> Doubts ({doubts.length})
         </button>
         <button
           className={`tab-btn ${activeTab === "replies" ? "active" : ""}`}
           onClick={() => setActiveTab("replies")}
         >
-          💬 Replies ({replies.length})
+          <MessageCircle /> Replies ({replies.length})
         </button>
       </div>
 
@@ -210,7 +211,7 @@ const Profile = () => {
       {activeTab === "doubts" &&
         (doubts.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-state-icon">📋</div>
+            <div className="empty-state-icon"><ClipboardList /></div>
             <h3>No doubts yet</h3>
             <p>
               {isOwn
@@ -238,7 +239,7 @@ const Profile = () => {
       {activeTab === "replies" &&
         (replies.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-state-icon">💬</div>
+            <div className="empty-state-icon"><MessageCircle /></div>
             <h3>No replies yet</h3>
             <p>
               {isOwn
@@ -274,12 +275,12 @@ const Profile = () => {
                       style={{ display: "flex", gap: 8, alignItems: "center" }}
                     >
                       {r.isAccepted && (
-                        <span className="badge badge-green">✅ Accepted</span>
+                        <span className="badge badge-green"><CircleCheck /> Accepted</span>
                       )}
                       <span
                         style={{ fontSize: 12, color: "var(--text-light)" }}
                       >
-                        👍 {r.voteCount} · {formatRelativeTime(r.createdAt)}
+                        <ThumbsUp /> {r.voteCount} · {formatRelativeTime(r.createdAt)}
                       </span>
                     </div>
                   </div>

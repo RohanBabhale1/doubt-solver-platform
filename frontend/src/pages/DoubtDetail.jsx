@@ -1,3 +1,4 @@
+import { CalendarDays, ChartColumn, CircleCheck, CircleHelp, Eye, Lightbulb, MessageCircle, MessageCircleOff, PenLine, Trash2, UserRound } from "lucide-react";
 import { mediaUrl } from '../utils/media';
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -10,7 +11,7 @@ import ReplyForm from "../components/reply/ReplyForm";
 import TypingIndicator from "../components/reply/TypingIndicator";
 import Avatar from "../components/common/Avatar";
 import Spinner from "../components/common/Spinner";
-import { formatDate, formatRelativeTime } from "../utils/helpers";
+import { formatDate, formatRelativeTime, getSubjectPhoto } from "../utils/helpers";
 
 const DoubtDetail = () => {
   const { id } = useParams();
@@ -164,11 +165,11 @@ const DoubtDetail = () => {
         <div className="doubt-detail-header">
           <div className="doubt-detail-subject-badge">
             <span className="badge badge-primary">
-              {doubt.subject?.iconEmoji} {doubt.subject?.name}
+              <img className="subject-thumbnail" src={getSubjectPhoto(doubt.subject?.name)} alt="" /> {doubt.subject?.name}
             </span>
             {doubt.isSolved && (
               <span className="badge badge-green" style={{ marginLeft: 8 }}>
-                ✅ Solved
+                <CircleCheck /> Solved
               </span>
             )}
           </div>
@@ -206,16 +207,16 @@ const DoubtDetail = () => {
               </Link>
             </div>
             <div className="doubt-meta-item">
-              📅 {formatDate(doubt.createdAt)}
+              <CalendarDays /> {formatDate(doubt.createdAt)}
             </div>
-            <div className="doubt-meta-item">👁 {doubt.viewCount} views</div>
-            <div className="doubt-meta-item">💬 {replies.length} replies</div>
+            <div className="doubt-meta-item"><Eye /> {doubt.viewCount} views</div>
+            <div className="doubt-meta-item"><MessageCircle /> {replies.length} replies</div>
             {user && (user.id === doubt.authorId || user.isAdmin) && (
               <button
                 className="btn btn-danger btn-sm"
                 onClick={handleDeleteDoubt}
               >
-                🗑 Delete
+                <Trash2 /> Delete
               </button>
             )}
           </div>
@@ -224,14 +225,14 @@ const DoubtDetail = () => {
         {/* Replies */}
         <div className="replies-section">
           <h2 className="replies-section-title">
-            💬 {replies.length} {replies.length === 1 ? "Reply" : "Replies"}
+            <MessageCircle /> {replies.length} {replies.length === 1 ? "Reply" : "Replies"}
           </h2>
 
           <TypingIndicator userName={typingUser} />
 
           {replyThreads.length === 0 ? (
             <div className="empty-state" style={{ padding: "40px 0" }}>
-              <div className="empty-state-icon">🤫</div>
+              <div className="empty-state-icon"><MessageCircleOff /></div>
               <h3>No replies yet</h3>
               <p>Be the first to answer this doubt!</p>
             </div>
@@ -253,7 +254,7 @@ const DoubtDetail = () => {
 
         {/* Reply Form */}
         <div className="reply-form-section">
-          <h3>✍️ Post Your Answer</h3>
+          <h3><PenLine /> Post Your Answer</h3>
           {user ? (
             <ReplyForm doubtId={id} onSubmit={handleReplySubmit} />
           ) : (
@@ -273,7 +274,7 @@ const DoubtDetail = () => {
       {/* ——— SIDEBAR ——— */}
       <div className="doubt-detail-sidebar">
         <div className="sidebar-card">
-          <h4>👤 Asked By</h4>
+          <h4><UserRound /> Asked By</h4>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <Avatar
               name={doubt.author?.name}
@@ -303,7 +304,7 @@ const DoubtDetail = () => {
         </div>
 
         <div className="sidebar-card">
-          <h4>📊 Doubt Info</h4>
+          <h4><ChartColumn /> Doubt Info</h4>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {[
               { label: "Subject", value: doubt.subject?.name },
@@ -312,7 +313,7 @@ const DoubtDetail = () => {
               { label: "Replies", value: replies.length },
               {
                 label: "Status",
-                value: doubt.isSolved ? "✅ Solved" : "❓ Open",
+                value: doubt.isSolved ? <><CircleCheck /> Solved</> : <><CircleHelp /> Open</>,
               },
             ].map((item) => (
               <div
@@ -333,7 +334,7 @@ const DoubtDetail = () => {
         </div>
 
         <div className="sidebar-card">
-          <h4>💡 Tips for Answering</h4>
+          <h4><Lightbulb /> Tips for Answering</h4>
           <ul
             style={{
               fontSize: 13,

@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSocket } from "../../hooks/useSocket";
@@ -42,7 +43,7 @@ const NotificationBell = () => {
       onClick={() => navigate("/notifications")}
       title="Notifications"
     >
-      🔔
+      <Bell />
       {count > 0 && (
         <span className="notification-badge">{count > 9 ? "9+" : count}</span>
       )}

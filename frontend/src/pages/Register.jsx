@@ -1,3 +1,4 @@
+import { Hourglass, Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { register as apiRegister } from "../services/api";
@@ -40,14 +41,14 @@ const Register = () => {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-card-header">
-          <div className="auth-card-icon">✨</div>
+          <div className="auth-card-icon"><Sparkles /></div>
           <h1 className="auth-card-title">Create Account</h1>
           <p className="auth-card-subtitle">
             Join thousands of students on DoubtSolve
           </p>
         </div>
 
-        {error && <div className="alert alert-error">⚠️ {error}</div>}
+        {error && <div className="alert alert-error"><TriangleAlert /> {error}</div>}
 
         <div className="form-group">
           <label className="form-label">Full Name</label>
@@ -89,7 +90,7 @@ const Register = () => {
           onClick={handleSubmit}
           disabled={loading}
         >
-          {loading ? "⏳ Creating account..." : "✨ Create Account"}
+          {loading ? <><Hourglass /> Creating account...</> : <><Sparkles /> Create Account</>}
         </button>
 
         <div className="auth-footer">

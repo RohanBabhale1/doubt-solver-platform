@@ -1,3 +1,4 @@
+import { Hourglass, Send } from "lucide-react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useSocket } from "../../hooks/useSocket";
 import { useAuth } from "../../hooks/useAuth";
@@ -95,7 +96,7 @@ const ReplyForm = ({ doubtId, onSubmit, onCancel, label = "Your answer" }) => {
           onClick={handleSubmit}
           disabled={!body.trim() || submitting}
         >
-          {submitting ? "⏳ Posting..." : "📤 Post Reply"}
+          {submitting ? <><Hourglass /> Posting...</> : <><Send /> Post Reply</>}
         </button>
       </div>
     </div>

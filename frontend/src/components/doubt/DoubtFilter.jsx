@@ -1,3 +1,5 @@
+import { ClipboardList } from "lucide-react";
+import { getSubjectPhoto } from "../../utils/helpers";
 import { useState, useEffect } from "react";
 import { getSubjects } from "../../services/api";
 
@@ -16,7 +18,7 @@ const DoubtFilter = ({ activeSubjectId, onSelect }) => {
         className={`category-card ${!activeSubjectId ? "active" : ""}`}
         onClick={() => onSelect(null)}
       >
-        <div className="category-icon-wrap">📋</div>
+        <div className="category-icon-wrap"><ClipboardList /></div>
         <div className="category-info">
           <div className="category-name">All Subjects</div>
           <div className="category-count">Show everything</div>
@@ -29,7 +31,7 @@ const DoubtFilter = ({ activeSubjectId, onSelect }) => {
           className={`category-card ${activeSubjectId === sub.id ? "active" : ""}`}
           onClick={() => onSelect(sub.id)}
         >
-          <div className="category-icon-wrap">{sub.iconEmoji}</div>
+          <img className="category-icon-wrap" src={getSubjectPhoto(sub.name)} alt="" />
           <div className="category-info">
             <div className="category-name">{sub.name}</div>
             <div className="category-count">

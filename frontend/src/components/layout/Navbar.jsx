@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { logout as apiLogout } from "../../services/api";
@@ -30,7 +31,7 @@ const Navbar = () => {
       <nav className="navbar">
         <div className="navbar-inner">
           <Link to="/" className="navbar-logo">
-            <span className="logo-icon">🎓</span>
+            <span className="logo-icon"><GraduationCap /></span>
             <span>Doubt<span style={{ color: 'var(--primary)' }}>Solve</span></span>
           </Link>
 

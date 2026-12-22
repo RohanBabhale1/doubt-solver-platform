@@ -1,3 +1,5 @@
+import { GraduationCap, MessageCircleQuestion } from "lucide-react";
+import { getSubjectPhoto } from "../utils/helpers";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -56,7 +58,7 @@ const Home = () => {
       <section className="hero">
         <div className="hero-inner">
           <div className="hero-content">
-            <div className="hero-tag">🎓 Learn Together, Grow Together</div>
+            <div className="hero-tag"><GraduationCap /> Learn Together, Grow Together</div>
             <h1>
               Real-Time
               <br />
@@ -99,10 +101,15 @@ const Home = () => {
           </div>
 
           <div className="hero-visual">
-            <div className="hero-img-wrap">📚</div>
+            <img
+              className="hero-img-wrap"
+              src="/student.jpg"
+              alt="Student working on a laptop"
+              style={{ objectFit: "cover" }}
+            />
             <div className="hero-card-float bottom-left">
               <div className="label">Active Students</div>
-              <div className="value">🟢 {stats.users}+</div>
+              <div className="value"><span className="online-dot" aria-hidden="true" /> {stats.users}+</div>
             </div>
           </div>
         </div>
@@ -127,7 +134,7 @@ const Home = () => {
                   className="category-card"
                   onClick={() => navigate(`/doubts?subjectId=${sub.id}`)}
                 >
-                  <div className="category-icon-wrap">{sub.iconEmoji}</div>
+                  <img className="category-icon-wrap" src={getSubjectPhoto(sub.name)} alt="" />
                   <div className="category-info">
                     <div className="category-name">{sub.name}</div>
                     <div className="category-count">
@@ -159,7 +166,7 @@ const Home = () => {
               <Link to="/doubts" className="btn btn-primary">
                 View All Doubts
               </Link>
-              <span className="promo-card-img">🧑‍🎓</span>
+              <img className="promo-card-img" src="/photos/learner.jpg" alt="" loading="lazy" />
             </div>
             <div className="promo-card blue">
               <span className="promo-card-tag" style={{ color: "#2b6cb0" }}>
@@ -177,7 +184,7 @@ const Home = () => {
               <Link to="/create" className="btn btn-primary">
                 Ask a Doubt
               </Link>
-              <span className="promo-card-img">👨‍🏫</span>
+              <img className="promo-card-img" src="/photos/contributor.jpg" alt="" loading="lazy" />
             </div>
           </div>
         </div>
@@ -207,7 +214,7 @@ const Home = () => {
             <Spinner />
           ) : recentDoubts.length === 0 ? (
             <div className="empty-state">
-              <div className="empty-state-icon">🤔</div>
+              <div className="empty-state-icon"><MessageCircleQuestion /></div>
               <h3>No doubts yet</h3>
               <p>Be the first to post a doubt!</p>
               <Link to="/create" className="btn btn-primary">

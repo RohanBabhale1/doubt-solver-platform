@@ -34,11 +34,15 @@ export const getAvatarColor = (name = '') => {
   return colors[idx];
 };
 
-export const getSubjectEmoji = (subjectName = '') => {
-  const map = {
-    Mathematics: '📐', Chemistry: '🧪', Physics: '⚡',
-    'Computer Science': '💻', Biology: '🧬', History: '📜',
-    Literature: '📖', Economics: '📊'
-  };
-  return map[subjectName] || '📚';
-};
+const subjectPhotos = new Map([
+  ['Mathematics', 'mathematics'],
+  ['Chemistry', 'chemistry'],
+  ['Physics', 'physics'],
+  ['Computer Science', 'computing'],
+  ['Biology', 'biology'],
+  ['History', 'history'],
+  ['Economics', 'economics'],
+]);
+
+export const getSubjectPhoto = (name) =>
+  '/photos/' + (subjectPhotos.get(name) || 'books') + '.jpg';

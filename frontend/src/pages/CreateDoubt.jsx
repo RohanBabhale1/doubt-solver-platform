@@ -1,3 +1,4 @@
+import { Camera, Hourglass, Pencil, Send, TriangleAlert } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createDoubt, getSubjects } from "../services/api";
@@ -64,11 +65,11 @@ const CreateDoubt = () => {
 
   return (
     <div className="create-doubt-page">
-      <h1>✏️ Ask a Doubt</h1>
+      <h1><Pencil /> Ask a Doubt</h1>
       <p className="subtitle">Get real-time answers from your peers</p>
 
       <div className="create-doubt-form">
-        {error && <div className="alert alert-error">⚠️ {error}</div>}
+        {error && <div className="alert alert-error"><TriangleAlert /> {error}</div>}
 
         <div className="form-group">
           <label className="form-label">Subject *</label>
@@ -149,7 +150,7 @@ const CreateDoubt = () => {
                 handleFile(e.dataTransfer.files[0]);
               }}
             >
-              <div className="upload-icon">📷</div>
+              <div className="upload-icon"><Camera /></div>
               <p>Click to upload or drag & drop</p>
               <span>JPEG, PNG — max 5MB</span>
               <input
@@ -172,7 +173,7 @@ const CreateDoubt = () => {
             onClick={handleSubmit}
             disabled={loading}
           >
-            {loading ? "⏳ Posting..." : "🚀 Post Doubt"}
+            {loading ? <><Hourglass /> Posting...</> : <><Send /> Post Doubt</>}
           </button>
         </div>
       </div>

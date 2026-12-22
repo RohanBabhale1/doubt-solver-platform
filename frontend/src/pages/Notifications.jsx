@@ -1,3 +1,4 @@
+import { Bell, BellOff, Megaphone, MessageCircle, ThumbsUp, Trophy } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -12,10 +13,10 @@ import Spinner from "../components/common/Spinner";
 import { formatRelativeTime } from "../utils/helpers";
 
 const TYPE_ICONS = {
-  REPLY_RECEIVED: "💬",
-  VOTE_RECEIVED: "👍",
-  ANSWER_ACCEPTED: "🏆",
-  NEW_DOUBT_IN_SUBJECT: "📢",
+  REPLY_RECEIVED: <MessageCircle />,
+  VOTE_RECEIVED: <ThumbsUp />,
+  ANSWER_ACCEPTED: <Trophy />,
+  NEW_DOUBT_IN_SUBJECT: <Megaphone />,
 };
 
 const Notifications = () => {
@@ -100,7 +101,7 @@ const Notifications = () => {
         }}
       >
         <div>
-          <h1>🔔 Notifications</h1>
+          <h1><Bell /> Notifications</h1>
           {unread > 0 && (
             <p
               style={{ color: "var(--text-light)", fontSize: 14, marginTop: 4 }}
@@ -120,7 +121,7 @@ const Notifications = () => {
         <Spinner text="Loading notifications..." />
       ) : notifications.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">🔕</div>
+          <div className="empty-state-icon"><BellOff /></div>
           <h3>No notifications</h3>
           <p>
             When someone replies to your doubts or upvotes your answers, you'll
@@ -135,7 +136,7 @@ const Notifications = () => {
             onClick={() => handleClick(notif)}
           >
             <div className="notification-icon">
-              {TYPE_ICONS[notif.type] || "🔔"}
+              {TYPE_ICONS[notif.type] || <Bell />}
             </div>
             <div className="notification-content">
               <div className="notification-message">{notif.message}</div>

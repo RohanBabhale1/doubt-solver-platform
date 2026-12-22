@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -21,7 +22,7 @@ const DoubtSearch = ({
 
   return (
     <form className="search-bar" onSubmit={handleSubmit}>
-      <span className="search-icon">🔍</span>
+      <span className="search-icon"><Search /></span>
       <input
         type="text"
         value={val}

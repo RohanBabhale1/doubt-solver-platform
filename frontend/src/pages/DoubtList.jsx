@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp, CircleHelp, Clock, Flame, Pencil, Search } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getDoubts, search as searchDoubts } from "../services/api";
@@ -9,9 +10,9 @@ import { useSocket } from "../hooks/useSocket";
 import { useAuth } from "../hooks/useAuth";
 
 const SORT_TABS = [
-  { key: "newest", label: "🕒 Newest" },
-  { key: "popular", label: "🔥 Popular" },
-  { key: "unsolved", label: "❓ Unsolved" },
+  { key: "newest", label: <><Clock /> Newest</> },
+  { key: "popular", label: <><Flame /> Popular</> },
+  { key: "unsolved", label: <><CircleHelp /> Unsolved</> },
 ];
 
 const DoubtList = () => {
@@ -119,7 +120,7 @@ const DoubtList = () => {
         </div>
         {user && (
           <Link to="/create" className="btn btn-primary">
-            ✏️ Ask a Doubt
+            <Pencil /> Ask a Doubt
           </Link>
         )}
       </div>
@@ -130,7 +131,7 @@ const DoubtList = () => {
         onClick={() => setShowFilter((v) => !v)}
         style={{ marginBottom: 16 }}
       >
-        {showFilter ? "⬆ Hide Categories" : "⬇ Show Categories"}
+        {showFilter ? <><ChevronUp /> Hide Categories</> : <><ChevronDown /> Show Categories</>}
       </button>
 
       {showFilter && (
@@ -172,7 +173,7 @@ const DoubtList = () => {
         <Spinner text="Loading doubts..." />
       ) : doubts.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">🔍</div>
+          <div className="empty-state-icon"><Search /></div>
           <h3>No doubts found</h3>
           <p>
             {searchQuery

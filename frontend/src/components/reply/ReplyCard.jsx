@@ -1,3 +1,4 @@
+import { CircleCheck, Star, ThumbsUp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import Avatar from "../common/Avatar";
 import { formatRelativeTime } from "../../utils/helpers";
@@ -73,7 +74,7 @@ const ReplyCard = ({
           </div>
         </div>
         {reply.isAccepted && (
-          <span className="accepted-badge">✅ Accepted Answer</span>
+          <span className="accepted-badge"><CircleCheck /> Accepted Answer</span>
         )}
       </div>
 
@@ -91,7 +92,7 @@ const ReplyCard = ({
               : "Upvote"
           }
         >
-          👍 {voteCount}
+          <ThumbsUp /> {voteCount}
         </button>
 
         {user && doubtAuthorId === user.id && !reply.isAccepted && (
@@ -100,13 +101,13 @@ const ReplyCard = ({
             onClick={handleAccept}
             disabled={loading}
           >
-            ⭐ Accept Answer
+            <Star /> Accept Answer
           </button>
         )}
 
         {user && (reply.authorId === user.id || user.isAdmin) && (
           <button className="delete-reply-btn" onClick={handleDelete}>
-            🗑 Delete
+            <Trash2 /> Delete
           </button>
         )}
       </div>
